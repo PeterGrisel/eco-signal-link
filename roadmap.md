@@ -2,3 +2,5 @@
 - [x] Maak een eigen Willem II-pagina met tricolore gordijn.
 - [x] Toon de bestaande actuele prijzen op de pagina.
 - [x] Controleer de pagina op desktop en mobiel.
+- [x] Breid AZ uit met de werkdag, relatiebeeld en 90-dagenplanning uit de brochure.
+- [x] Behoud de AZ-uitstraling en controleer desktop, mobiel en contactknoppen.

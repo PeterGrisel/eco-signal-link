@@ -5,6 +5,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* AZ proposal additions inherit the club palette, including shared controls. */
+.az-brand {
+  --primary: 355 100% 45%;
+  --primary-foreground: 0 0% 100%;
+  --ring: 355 100% 45%;
+}
+
 @layer base {
   :root {
     --background: 0 0% 7%;

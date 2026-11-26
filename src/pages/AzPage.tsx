@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, Mail } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ClubCta from "@/components/ClubCta";
+import { AzWorkingDay, AzRelationshipView, AzPilotPlan } from "@/components/az/AzProposalSections";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import peterPhoto from "@/assets/peter-grisel.png";
 import azHeroVideo from "@/assets/psv-hero.mp4";
@@ -745,10 +746,14 @@ const AzPage = () => {
         </div>
       </section>
 
-      {/* 05 — GOED OM TE WETEN */}
+      <AzWorkingDay />
+      <AzRelationshipView />
+      <AzPilotPlan />
+
+      {/* GOED OM TE WETEN */}
       <section className="py-16 md:py-24" style={STRIPES}>
         <div className="container mx-auto px-4 md:px-6">
-          <SectionHeader index="06" title="Goed om te weten" />
+          <SectionHeader index="09" title="Goed om te weten" />
 
           <div className="grid md:grid-cols-2 gap-x-16">
             {faqs.map((f) => (
@@ -774,7 +779,7 @@ const AzPage = () => {
           style={{ background: "radial-gradient(60% 100% at 50% 0%, rgba(255,255,255,0.22), transparent 75%)" }}
         />
         <div className="container mx-auto px-4 md:px-6 text-white">
-          <SectionHeader index="07" title="Aftrap?" light />
+          <SectionHeader index="10" title="Aftrap?" light />
 
           <div className="grid lg:grid-cols-[1fr_auto] gap-10 lg:gap-20 items-end">
             <div>
