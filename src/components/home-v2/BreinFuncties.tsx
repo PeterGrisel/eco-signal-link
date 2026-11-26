@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { Reveal } from "@/components/v2/Reveal";
 import { Section } from "@/components/v2/Section";
 import { SectionHeader } from "@/components/v2/SectionHeader";
+import { BreinWerking } from "./BreinWerking";
 
 /**
  * "Functies van het brein" als raster onder de werkomgeving.
@@ -157,6 +158,8 @@ export function BreinFuncties() {
           </Reveal>
         ))}
       </div>
+
+      <BreinWerking />
 
       {/* De kern van het aanbod: u verzint het, wij installeren en beheren. */}
       <Reveal index={FUNCTIES.length} className="mt-[18px]">
