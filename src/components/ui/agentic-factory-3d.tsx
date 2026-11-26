@@ -38,8 +38,6 @@ export type AgenticFactory3DProps = {
   onStation?: (id: StationId) => void
   /** The first real frame is drawn. */
   onReady?: () => void
-  /** Called when the browser cannot run WebGL, so the host can show a still. */
-  onUnavailable?: (reason?: string) => void
 }
 
 export default function AgenticFactory3D({
@@ -48,13 +46,12 @@ export default function AgenticFactory3D({
   embed = false,
   onStation,
   onReady,
-  onUnavailable,
 }: AgenticFactory3DProps) {
   const rootRef = useRef< HTMLDivElement>(null)
-  const handlers = useRef({ onStation, onReady, onUnavailable })
+  const handlers = useRef({ onStation, onReady })
   useEffect(() => {
-    handlers.current = { onStation, onReady, onUnavailable }
-  }, [onStation, onReady, onUnavailable])
+    handlers.current = { onStation, onReady }
+  }, [onStation, onReady])
 
   useEffect(() => {
     const root = rootRef.current
@@ -68,7 +65,6 @@ export default function AgenticFactory3D({
         embedded: embed,
         onStation: (id) => handlers.current.onStation?.(id),
         onReady: () => handlers.current.onReady?.(),
-        onUnavailable: (reason) => handlers.current.onUnavailable?.(reason),
       })
     })
     return () => {
@@ -261,8 +257,6 @@ export type MachineSceneOptions = {
   embedded: boolean
   onStation?: (id: StationId) => void
   onReady?: () => void
-  /** The scene cannot start (no WebGL): the host can show a still instead. */
-  onUnavailable?: (reason?: string) => void
 }
 
 function initMachineScene(
@@ -294,8 +288,6 @@ function initMachineScene(
     for (const fn of cleanups.reverse()) fn()
     cleanups.length = 0
   }
-  // The renderer branch reports its own, clearer reason; the outer catch must not overwrite it.
-  let reported = false
   try {
     const TAU = Math.PI * 2
     const embedded = options.embedded
@@ -303,69 +295,21 @@ function initMachineScene(
     const palette = { amber: 0xE8945A, white: 0xf4f1ea, dark: 0x171b21, steel: 0x59616b }
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(33, frameWidth() / frameHeight(), 0.1, 150)
-    // Some browsers refuse the first, demanding context (no antialias support,
-    // a blocklisted GPU, Safari in low-power mode). Step down before giving up.
-    // We ask for the context ourselves, on a fresh canvas per attempt: a canvas
-    // that refused once keeps refusing, and the browser's own reason (the
-    // webglcontextcreationerror statusMessage) is far more useful than three's
-    // generic "Error creating WebGL context".
-    const attempts: WebGLContextAttributes[] = [
-      { antialias: true, alpha: true, powerPreference: 'high-performance' },
-      { antialias: false, alpha: true, powerPreference: 'default' },
-      { antialias: false, alpha: true, powerPreference: 'low-power' },
-      // Exactly what the availability probe asks for, which just succeeded.
-      {},
-    ]
-    let renderer: THREE.WebGLRenderer | undefined
-    let lastError: unknown
-    const browserReasons: string[] = []
-    for (const attrs of attempts) {
-      const canvas = document.createElement('canvas')
-      let status = ''
-      const onCreationError = (e: Event) => {
-        status = (e as WebGLContextEvent).statusMessage || ''
-      }
-      canvas.addEventListener('webglcontextcreationerror', onCreationError)
-      try {
-        const context = canvas.getContext('webgl2', {
-          depth: true,
-          stencil: false,
-          premultipliedAlpha: true,
-          preserveDrawingBuffer: false,
-          failIfMajorPerformanceCaveat: false,
-          ...attrs,
-        }) as WebGL2RenderingContext | null
-        if (!context) throw new Error(status || 'browser gaf geen WebGL 2-context')
-        renderer = new THREE.WebGLRenderer({
-          canvas,
-          context,
-          antialias: attrs.antialias ?? false,
-          alpha: attrs.alpha ?? true,
-          powerPreference: attrs.powerPreference ?? 'default',
-        })
-        break
-      } catch (e) {
-        lastError = e
-        if (status) browserReasons.push(status)
-      } finally {
-        canvas.removeEventListener('webglcontextcreationerror', onCreationError)
-      }
-    }
-    if (!renderer && browserReasons.length && lastError instanceof Error &&
-        !lastError.message.includes(browserReasons[0])) {
-      lastError = new Error(`${lastError.message} (${browserReasons[0]})`)
-    }
-    if (!renderer) {
-      const msg = lastError instanceof Error ? lastError.message : String(lastError)
-      reported = true
-      options.onUnavailable?.(`3D-renderer start niet: ${msg}`)
+    let renderer: THREE.WebGLRenderer
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      })
+    } catch (e) {
       showError(
         'WebGL is niet beschikbaar. Zet hardwareversnelling aan in uw browser en ververs de pagina.'
       )
-      throw lastError
+      throw e
     }
     renderer.setClearColor(0x000000, 0)
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, frameWidth() < 900 ? 1.5 : 1.75))
     renderer.setSize(frameWidth(), frameHeight())
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -400,7 +344,7 @@ function initMachineScene(
     const key = new THREE.DirectionalLight(0xfff1d8, 4.2)
     key.position.set(-4, 12, 7)
     key.castShadow = true
-    key.shadow.mapSize.set(1024, 1024)
+    key.shadow.mapSize.set(2048, 2048)
     Object.assign(key.shadow.camera, {
       left: -10,
       right: 10,
@@ -1424,8 +1368,7 @@ function initMachineScene(
       flightTime = 0,
       lastDraw = -1,
       visible = true,
-      contextLost = false,
-      lostTimer = 0
+      contextLost = false
     const desiredPosition = new THREE.Vector3(),
       desiredTarget = new THREE.Vector3(0, 1, 0)
     const viewDirection = new THREE.Vector3(10.5, 10.8, 17).normalize()
@@ -1675,16 +1618,9 @@ function initMachineScene(
       showError(
         'De grafische context werd onderbroken. De scène komt vanzelf terug.'
       )
-      // Komt hij niet snel terug, dan krijgt de bezoeker het stilstaande beeld.
-      window.clearTimeout(lostTimer)
-      lostTimer = window.setTimeout(() => {
-        if (contextLost) options.onUnavailable?.('De grafische kaart stopte de 3D-scène.')
-      }, 4000)
     })
-    cleanups.push(() => window.clearTimeout(lostTimer))
     listen(renderer.domElement, 'webglcontextrestored', () => {
       contextLost = false
-      window.clearTimeout(lostTimer)
       $('error').style.display = 'none'
       lastFrame = performance.now()
     })
@@ -1966,9 +1902,6 @@ function initMachineScene(
     })
   } catch (error) {
     console.error('Machine: failed to start', error)
-    if (!reported) options.onUnavailable?.(
-      `3D-scène faalde: ${error instanceof Error ? error.message : String(error)}`
-    )
     showError()
   }
   return dispose

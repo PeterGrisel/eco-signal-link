@@ -2,31 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { Reveal } from "@/components/v2/Reveal";
 import { Section } from "@/components/v2/Section";
 import { SectionHeader } from "@/components/v2/SectionHeader";
-import machinePoster from "@/assets/brein-machine-poster.jpg";
-import { trackEvent } from "@/lib/tracking";
-
-/**
- * Kan deze browser WebGL 2 starten? three.js heeft WebGL 2 nodig. Zo niet,
- * dan geven we de reden terug en tonen we een stilstaand beeld.
- */
-function webglReden(): string | null {
-  try {
-    const canvas = document.createElement("canvas");
-    const gl2 = canvas.getContext("webgl2") as WebGL2RenderingContext | null;
-    if (gl2) {
-      gl2.getExtension("WEBGL_lose_context")?.loseContext();
-      return null;
-    }
-    const gl1 = document.createElement("canvas").getContext("webgl");
-    if (gl1) {
-      gl1.getExtension("WEBGL_lose_context")?.loseContext();
-      return "Deze browser heeft alleen WebGL 1. De machine vraagt WebGL 2.";
-    }
-    return "WebGL staat uit of is geblokkeerd in deze browser.";
-  } catch (e) {
-    return `WebGL-test faalde: ${e instanceof Error ? e.message : String(e)}`;
-  }
-}
 
 /**
  * "Functies van het brein" als raster onder de werkomgeving.
@@ -63,11 +38,16 @@ const FUNCTIES: { rol: string; naam: string; body: string }[] = [
   },
   {
     rol: "06",
+    naam: "Eigen skilllab",
+    body: "Uw team bouwt en test nieuwe vaardigheden in een eigen lab. Wat werkt, schuift door naar de praktijk.",
+  },
+  {
+    rol: "07",
     naam: "Agents",
     body: "Kleine AI-medewerkers, elk met één taak. Samen vormen ze één systeem dat doordraait.",
   },
   {
-    rol: "07",
+    rol: "08",
     naam: "Ads",
     body: "Een volledige 360-analyse van uw ads. Uw hele funnel van a tot z in kaart, push en pull, zodat u erop kunt sturen.",
   },
@@ -88,9 +68,6 @@ const BreinMachine = lazy(() => import("@/components/ui/agentic-factory-3d"));
 export function BreinFuncties() {
   const machineRef = useRef<HTMLDivElement>(null);
   const [machineLaden, setMachineLaden] = useState(false);
-  // Reden waarom 3D niet start; null = 3D proberen.
-  const [geen3d, setGeen3d] = useState<string | null>(null);
-  const [poging, setPoging] = useState(0);
   const [actieveKaart, setActieveKaart] = useState<number | null>(null);
   const herstelTimer = useRef<number | null>(null);
 
@@ -100,8 +77,6 @@ export function BreinFuncties() {
     const obs = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) {
-          const reden = webglReden();
-          if (reden) setGeen3d(reden);
           setMachineLaden(true);
           obs.disconnect();
         }
@@ -110,31 +85,6 @@ export function BreinFuncties() {
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
-
-  // Meet waarom 3D bij bezoekers niet start, zodat we het kunnen oplossen.
-  useEffect(() => {
-    if (!geen3d) return;
-    console.warn("Brein-machine: 3D start niet:", geen3d);
-    trackEvent("machine_3d_unavailable", "tech", geen3d, {
-      ua: navigator.userAgent,
-      dpr: window.devicePixelRatio,
-      poging,
-    });
-  }, [geen3d, poging]);
-
-  // Een browser weigert soms tijdelijk een 3D-context (GPU nog bezig, oude
-  // contexten nog niet opgeruimd). Probeer daarom één keer vanzelf opnieuw.
-  const autoHerstart = useRef(0);
-  const onUnavailable = useCallback((reden?: string) => {
-    setGeen3d(reden || "De 3D-scène kon niet starten.");
-    if (autoHerstart.current < 1) {
-      autoHerstart.current += 1;
-      window.setTimeout(() => {
-        setGeen3d(null);
-        setPoging((p) => p + 1);
-      }, 1500);
-    }
   }, []);
 
   const onStation = useCallback((id: string) => {
@@ -159,35 +109,7 @@ export function BreinFuncties() {
       <div ref={machineRef}>
         <Reveal index={0}>
           <div className="overflow-hidden rounded-brand border border-brand-line bg-black">
-          {geen3d ? (
-            <figure className="relative bg-black">
-              <img
-                src={machinePoster}
-                alt="Het Commercieel Brein als machine met vijf stations: Leads, Outreach, Taken, Content en Resultaat"
-                width={960}
-                height={580}
-                loading="lazy"
-                decoding="async"
-                className="mx-auto block h-auto w-full max-w-[960px]"
-              />
-              <figcaption className="flex flex-col items-center gap-3 px-5 pb-5 text-center">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/45">
-                  Commercieel Brein · vijf functies, één systeem
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setGeen3d(null);
-                    setPoging((p) => p + 1);
-                  }}
-                  className="rounded-full border border-white/20 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-white/70 transition-colors hover:border-brand-accent hover:text-brand-accent"
-                >
-                  Probeer 3D opnieuw
-                </button>
-                <span className="max-w-[60ch] text-[11px] text-white/35">{geen3d}</span>
-              </figcaption>
-            </figure>
-          ) : machineLaden ? (
+          {machineLaden ? (
             <Suspense
               fallback={
                 <div className="grid h-[480px] place-items-center bg-black">
@@ -198,10 +120,8 @@ export function BreinFuncties() {
               }
             >
               <BreinMachine
-                key={poging}
                 height="clamp(480px, 76vh, 720px)"
                 onStation={(id: string) => onStation(id)}
-                onUnavailable={onUnavailable}
               />
             </Suspense>
           ) : (

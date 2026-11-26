@@ -1,16 +1,30 @@
+import { KlantCases } from "@/components/cases/KlantCases";
+import { GroeiplanCta } from "@/components/v2/GroeiplanCta";
 import { useEffect, useMemo } from "react";
 import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 import JsonLd from "@/components/JsonLd";
 import PageLoader from "@/components/PageLoader";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { Footer } from "@/components/v2/Footer";
+import { Marquee } from "@/components/v2/Marquee";
 import { Nav } from "@/components/v2/Nav";
-import { V4Afsluiter, V4Bewijs, V4Bouwen, V4Hero, V4Prijs, V4Start, V4Tekort, V4Vragen } from "@/components/home-v4/sections";
+import { Hero } from "@/components/home-v2/Hero";
+import { BreinFuncties } from "@/components/home-v2/BreinFuncties";
+import { WatUKoopt } from "@/components/home-v2/WatUKoopt";
+import { WerkomgevingSectie } from "@/components/werkomgeving/Sectie";
+import {
+  HetProtocol,
+  HoeHetWerkt,
+  Klantenraster,
+  Vragen,
+  WieZitErachter,
+} from "@/components/home-v2/sections";
+import { FAQ_ITEMS } from "@/components/home-v2/faq";
 import { buildServicesSchema } from "@/data/schemaOrg";
 
-const TITLE = "B2B Groeimachine | Process automation voor B2B: de engineers die u mist";
+const TITLE = "B2B Groeimachine | Van omzetdoel naar opportunity flow";
 const DESCRIPTION =
-  "Iedereen wil AI-automatisering, bijna niemand heeft de engineers. Wij wel: een digitale salesmedewerker voor uw hele commerciële proces. € 3.000 per maand, alles inbegrepen.";
+  "Wij ontwerpen en bouwen een commerciële opportunity-engine: een digitale medewerker die nieuwe kansen creëert, bewijs stapelt en uw verkopers stuurt naar het account dat nu telt.";
 
 /**
  * De homepage van b2bgroeimachine.io.
@@ -30,6 +44,18 @@ const Home = () => {
 
   const servicesSchema = useMemo(() => buildServicesSchema(), []);
 
+  const faqSchema = useMemo(
+    () => ({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: FAQ_ITEMS.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    }),
+    [],
+  );
 
   // Anker uit de URL pas volgen nadat de routeovergang is uitgespeeld.
   useEffect(() => {
@@ -64,16 +90,29 @@ const Home = () => {
       <div className="min-h-screen bg-brand-paper">
         <BreadcrumbJsonLd items={[{ name: "Home", url: "https://www.b2bgroeimachine.io/" }]} />
         <JsonLd id="home-services-jsonld" data={servicesSchema} />
+        <JsonLd id="home-faq-jsonld" data={faqSchema} />
         <Nav />
         <main>
-          <V4Hero />
-          <V4Tekort />
-          <V4Bouwen />
-          <V4Start />
-          <V4Prijs />
-          <V4Bewijs />
-          <V4Vragen />
-          <V4Afsluiter />
+          <WerkomgevingSectie />
+          <Klantenraster />
+          <BreinFuncties />
+          <HetProtocol />
+          <WatUKoopt />
+          <KlantCases />
+          <Marquee
+            items={[
+              "Commercieel brein",
+              "AI Automation",
+              "Outreach as a Service",
+              "Reporting",
+              "Training",
+            ]}
+          />
+
+          <GroeiplanCta />
+          <WieZitErachter />
+          <Hero />
+          <Vragen />
         </main>
         <Footer />
       </div>

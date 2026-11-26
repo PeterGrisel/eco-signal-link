@@ -2,50 +2,54 @@ import { useMemo } from "react";
 import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 import JsonLd from "@/components/JsonLd";
 import PageLoader from "@/components/PageLoader";
+import TalkCard from "@/components/TalkCard";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { Button } from "@/components/v2/Button";
+import { Container } from "@/components/v2/Container";
 import { Footer } from "@/components/v2/Footer";
 import { Nav } from "@/components/v2/Nav";
+import { Reveal } from "@/components/v2/Reveal";
 import { Section } from "@/components/v2/Section";
 import { SectionHeader } from "@/components/v2/SectionHeader";
 import { KlantCases } from "@/components/cases/KlantCases";
-import { Vragen } from "@/components/home-v2/sections";
-import {
-  DmAfsluiter,
-  DmFasering,
-  DmInvestering,
-  DmVergelijking,
-  DmWieDoetWat,
-} from "@/components/home-v3/sections";
-import { MAANDPRIJS } from "@/data/digitaleMedewerker";
-import { CONTEXT_VERGELIJKING, PUSH_PULL } from "@/data/breinAanpak";
-import { Reveal } from "@/components/v2/Reveal";
+import { MenuKaarten } from "@/components/prijzen/MenuKaarten";
+import { HUISREGELS, LOSSE_POSTEN, MENUS, menuPrijs } from "@/data/breinPrijzen";
+import { CONTEXT_VERGELIJKING, CYCLUS, PUSH_PULL } from "@/data/breinAanpak";
 
 const URL = "https://www.b2bgroeimachine.io/pricing";
 
 /**
- * De prijspagina: één vast bedrag per maand, alles inbegrepen.
- * Bedrag en opbouw komen uit `src/data/digitaleMedewerker.ts`.
+ * De prijspagina: hoe we werken en waarom één vaste prijs klopt.
+ *
+ * Het groeiplan zet het doel (pull). Het brein standaardiseert, test en stuurt
+ * bij. Eén vaste prijs, alles erin. Alle bedragen komen uit
+ * `src/data/breinPrijzen.ts`.
  */
 const Pricing = () => {
   usePageMeta({
     title: "Prijzen | B2B Groeimachine",
     description:
-      "Uw digitale salesmedewerker voor € 3.000 per maand, alles inbegrepen: werk, licenties en advies. De basis staat in 90 dagen, daarna maandelijks opzegbaar.",
+      "Eén vaste prijs, alles erin. We starten bij uw groeiplan. Het brein helpt uw commercie te standaardiseren, te testen en makkelijk bij te sturen.",
     canonical: URL,
   });
 
   const schema = useMemo(
     () => ({
       "@context": "https://schema.org",
-      "@type": "Offer",
-      name: "Digitale salesmedewerker",
-      price: MAANDPRIJS,
-      priceCurrency: "EUR",
-      description:
-        "Eén vast bedrag per maand, alles inbegrepen: werk, licenties en advies. De basis staat in 90 dagen, daarna maandelijks opzegbaar.",
+      "@type": "OfferCatalog",
+      name: "Abonnementen van het commerciële brein",
+      itemListElement: MENUS.map((m) => ({
+        "@type": "Offer",
+        name: m.naam,
+        price: menuPrijs(m),
+        priceCurrency: "EUR",
+        description: `${m.voorWie} ${m.opbouw ? `${m.opbouw} ` : ""}${m.kern} ${m.wat}`,
+      })),
     }),
     [],
   );
+
+  const training = LOSSE_POSTEN.filter((p) => p.naam.startsWith("Training"));
 
   return (
     <PageLoader>
@@ -59,18 +63,52 @@ const Pricing = () => {
         <JsonLd id="pricing-offers-jsonld" data={schema} />
         <Nav />
         <main>
-          <Section tone="deep">
+          {/* Hero: de belofte en de cyclus die elk proces doorloopt. */}
+          <header className="bg-brand-deep text-white">
+            <Container className="py-16 lg:py-24">
+              <div className="v2-enter max-w-[46rem]">
+                <p className="mb-6 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-brand-accent">
+                  [ Prijzen ]
+                </p>
+                <h1 className="mb-[22px] font-display text-[length:var(--v2-h1)] font-black leading-[1.02] tracking-[-0.035em]">
+                  Eén vaste prijs. <span className="text-brand-accent">Alles erin.</span>
+                </h1>
+                <p className="max-w-[56ch] text-[16.5px] leading-relaxed text-[#D6CEC3]">
+                  We beginnen bij uw groeiplan: waar wilt u naartoe? Het brein helpt uw commercie te
+                  standaardiseren, te testen en makkelijk bij te sturen, richting dat doel.
+                </p>
+              </div>
+
+              <ol className="mt-12 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {CYCLUS.map((c, i) => (
+                  <li
+                    key={c.stap}
+                    className={`min-w-0 rounded-brand border p-4 ${
+                      i === CYCLUS.length - 1 ? "border-brand-accent bg-brand-accent/10" : "border-white/[.14]"
+                    }`}
+                  >
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-brand-accent">
+                      {String(i + 1).padStart(2, "0")}
+                    </p>
+                    <p className="mt-1 font-display text-lg font-bold">{c.stap}</p>
+                    <p className="mt-1 text-[12.5px] text-[#A99F93]">{c.uitleg}</p>
+                  </li>
+                ))}
+              </ol>
+            </Container>
+          </header>
+
+          {/* De abonnementen. */}
+          <Section tone="mist" id="abonnementen">
             <SectionHeader
-              deep
-              titleAs="h1"
-              eyebrow="Prijzen"
-              title="€ 3.000 per maand. Alles inbegrepen."
-              lead="Het werk, de licenties en doorlopend advies, in één vast bedrag. De basis staat in 90 dagen. Daarna is het maandelijks opzegbaar en is alles overdraagbaar."
+              eyebrow="Abonnementen"
+              title="Drie abonnementen."
+              lead="Elk abonnement start bij het groeiplan. 90 dagen pilot, daarna maandelijks opzegbaar."
             />
+            <MenuKaarten />
           </Section>
-          <DmInvestering />
-          <DmFasering />
-          <DmVergelijking />
+
+          <KlantCases title="Wat het brein bij klanten doet." />
 
           {/* Push of pull. */}
           <Section tone="mist" id="pull">
@@ -134,10 +172,65 @@ const Pricing = () => {
               </div>
             </Reveal>
           </Section>
-          <DmWieDoetWat />
-          <KlantCases title="Wat het brein bij klanten doet." />
-          <Vragen />
-          <DmAfsluiter />
+
+          {/* Adoptie en huisregels. */}
+          <Section tone="paper" id="huisregels">
+            <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr]">
+              <div>
+                <SectionHeader
+                  eyebrow="Adoptie"
+                  title="Een brein werkt pas als uw team ermee werkt."
+                />
+                <div className="rounded-brand border border-brand-accent bg-brand-tint p-6">
+                  <h3 className="mb-2 font-display text-lg font-bold tracking-[-0.015em]">
+                    Adoptie zit altijd in Brein Groei
+                  </h3>
+                  <p className="text-[14px] text-brand-ink-2">
+                    Een brein werkt pas als uw team ermee werkt. Daarom zitten trainingen AI-geletterdheid en
+                    adoptie op locatie altijd in Brein Groei, t.w.v. € 2.450. Wilt u meer trainen, dan kan dat los:
+                  </p>
+                  <ul className="mt-3 space-y-1.5 text-[13.5px]">
+                    {training.map((t) => (
+                      <li key={t.naam} className="flex flex-wrap justify-between gap-x-4">
+                        <span className="text-brand-ink-2">{t.naam}</span>
+                        <span className="font-mono font-bold">{t.prijs}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <div>
+                <SectionHeader eyebrow="Huisregels" title="Geen kleine lettertjes." />
+                <ul className="grid gap-3">
+                  {HUISREGELS.map((r) => (
+                    <li key={r.kop} className="rounded-brand bg-brand-mist p-4 text-[14px] text-brand-ink-2">
+                      <b className="font-semibold text-brand-ink">{r.kop}</b> {r.tekst}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </Section>
+
+          {/* Afsluiter. */}
+          <section className="bg-brand-deep py-14 text-white lg:py-[82px]">
+            <Container className="flex flex-col items-start gap-8 lg:flex-row lg:items-center lg:justify-between">
+              <div className="max-w-[36rem]">
+                <p className="mb-4 font-mono text-[11px] font-bold uppercase tracking-[0.18em] text-brand-accent">
+                  [ Begin bij het doel ]
+                </p>
+                <h2 className="font-display text-[length:var(--v2-h2)] font-extrabold leading-[1.08] tracking-[-0.03em]">
+                  Elk traject start met uw groeiplan.
+                </h2>
+                <div className="mt-6">
+                  <Button href="/groeiplan" variant="invert">
+                    Bekijk het groeiplan
+                  </Button>
+                </div>
+              </div>
+              <TalkCard location="Pricing afsluiter" />
+            </Container>
+          </section>
         </main>
         <Footer />
       </div>

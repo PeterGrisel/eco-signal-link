@@ -5,13 +5,6 @@
 @tailwind components;
 @tailwind utilities;
 
-/* AZ proposal additions inherit the club palette, including shared controls. */
-.az-brand {
-  --primary: 355 100% 45%;
-  --primary-foreground: 0 0% 100%;
-  --ring: 355 100% 45%;
-}
-
 @layer base {
   :root {
     --background: 0 0% 7%;
@@ -686,6 +679,3 @@
 @media (prefers-reduced-motion: reduce) {
   .psv-flood, .psv-sweep { animation: none; }
 }
-
-::selection { background: rgba(232, 148, 90, .35); color: inherit; }
-:focus-visible { outline: 2px solid #E8945A; outline-offset: 3px; }
