@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TFI systeemkaart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rustig, technisch, eerlijk: wat draait, wat staat klaar, wat levert het op
+   IDEA: een kennisgraaf in de stijl van Obsidian, gelezen als procesmining-kaart van links (bron) naar rechts (resultaat)
+   PICTURE: de levende kaart zelf, knopen per onderdeel, lijnen met bewegende stippen waar data echt stroomt
+   COLOUR and TYPE: grafiet-nacht, munt voor live, lavendel voor klaar-maar-uit, koraal voor warme resultaten; Sofia Sans Condensed + Instrument Sans
+   LAYOUT: titel en kerncijfers, daaronder de kaart met detailpaneel, dan labels en flows als tabellen */
+:root{color-scheme:dark;--bg:hsl(0 0% 7%);--panel:hsl(0 0% 10%);--line:hsl(0 0% 18%);--ink:hsl(30 20% 92%);--mute:hsl(30 10% 55%);--or:hsl(24 75% 63%);--or2:hsl(30 90% 65%);--live:hsl(175 70% 55%);--klaar:hsl(265 80% 70%);--uit:hsl(0 0% 38%);--fout:hsl(0 84% 60%);--warm:hsl(24 85% 60%);--conv:hsl(45 90% 60%)}
+:root[data-theme=light]{color-scheme:light;--bg:hsl(0 0% 97%);--panel:#fff;--line:hsl(0 0% 85%);--ink:hsl(0 0% 12%);--mute:hsl(0 0% 40%);--or:hsl(24 75% 50%);--or2:hsl(24 85% 55%);--live:hsl(175 70% 36%);--klaar:hsl(265 55% 55%);--uit:hsl(0 0% 62%);--fout:hsl(0 75% 50%);--warm:hsl(24 85% 50%);--conv:hsl(40 90% 42%)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:400 clamp(38px,5.4vw,64px)/1.02 Anton,"Space Grotesk",sans-serif;margin:0 0 12px;text-wrap:balance;text-transform:uppercase;letter-spacing:.01em}
+h1 em{font-style:normal;background:linear-gradient(135deg,hsl(24 85% 58%),hsl(30 90% 65%));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font:700 clamp(24px,2.6vw,32px)/1.15 "Space Grotesk",sans-serif;margin:0 0 14px}
+.lead{color:var(--mute);max-width:70ch;margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:14px max(5vw,16px);border-bottom:1px solid var(--line);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);z-index:5}
+.brand{display:flex;align-items:center;gap:14px}.brand svg{height:34px;width:auto}.brand span{font:600 14px "Space Grotesk",sans-serif;color:var(--mute)}
+.brand .c1{fill:var(--ink)}.brand .c2{fill:var(--or)}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.eye{font:500 12px "JetBrains Mono",monospace;color:var(--or);margin:0 0 10px}
+.funnel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.fs{background:linear-gradient(135deg,hsl(0 0% 12%),hsl(0 0% 9%));border:1px solid var(--line);border-radius:12px;padding:16px;position:relative;overflow:hidden}
+:root[data-theme=light] .fs{background:var(--panel)}
+.fs i{position:absolute;left:0;top:0;bottom:0;width:4px}
+.fs b{display:block;font:400 clamp(28px,3.4vw,44px)/1 Anton,sans-serif;font-variant-numeric:tabular-nums}
+.fs span{display:block;color:var(--mute);font-size:14px;margin-top:6px}
+.fs em{font:500 12px "JetBrains Mono",monospace;font-style:normal;color:var(--mute)}
+@media(max-width:800px){.funnel{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.present .fig{min-height:calc(100vh - 330px)}
+.vel{margin-top:10px}
+.velhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin:26px 0 12px}
+.velhead h2{margin:0}.velhead p{margin:0;color:var(--mute);font-size:14px}
+.stroom{position:relative;height:120px;margin:0 0 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+.stroom canvas{position:absolute;inset:0;width:100%;height:100%}
+.vrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.vc{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}
+.vc .t{font:600 14px "Space Grotesk",sans-serif}
+.vc .n{font:400 26px/1.1 Anton,sans-serif;margin-top:6px;font-variant-numeric:tabular-nums}
+.vc .s{color:var(--mute);font-size:13px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:54px;margin:12px 0 4px}
+.bars div{flex:1;border-radius:3px 3px 0 0;min-height:2px;position:relative}
+.days{display:flex;gap:4px;font:500 10px "JetBrains Mono",monospace;color:var(--mute)}.days span{flex:1;text-align:center}
+.lt{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
+.lt b{color:var(--ink);font-weight:600;white-space:nowrap}
+.cap{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline}
+.cap b{font:400 28px Anton,sans-serif}.cap span{color:var(--mute);font-size:14px}
+@media(max-width:900px){.vrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
+.kt{width:100%;border-collapse:collapse;font-size:14px}.kt td,.kt th{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+.kt th{color:var(--mute);font-weight:500;font-size:13px}.kt td.n{text-align:right;white-space:nowrap}
+.kt input{width:84px;font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right;min-height:36px}
+.kt input:focus-visible,.rat input:focus-visible{outline:2px solid var(--or);outline-offset:1px}
+.kt tfoot td{font-weight:600;border-bottom:0}
+.kpi2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi2 div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.kpi2 b{display:block;font:400 30px/1.05 Anton,sans-serif;font-variant-numeric:tabular-nums}.kpi2 span{color:var(--mute);font-size:13px}
+.kpi2 .hl{border-color:var(--or)}.kpi2 .hl b{color:var(--or)}
+.rat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.rat label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:4px}
+.rat input{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-height:36px}
+@media(max-width:900px){.kgrid{grid-template-columns:minmax(0,1fr)}.rat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px}
+.tree{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 12px}
+.tree svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.trow{display:flex;flex-wrap:nowrap;justify-content:space-around;gap:8px;position:relative;margin:0 0 34px}
+.trow:last-child{margin-bottom:0}
+.tlab{position:absolute;left:4px;top:-16px;font:500 11px "JetBrains Mono",monospace;color:var(--mute)}
+.tn{position:relative;z-index:1;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:7px 8px;flex:0 1 170px;min-width:0;font-size:13px;line-height:1.3;cursor:pointer;text-align:center}
+.tn b{display:block;font:600 13px "Space Grotesk",sans-serif}
+.tn small{display:block;color:var(--mute);font-size:11.5px}
+.tn .bar{height:4px;border-radius:2px;background:var(--line);margin-top:6px;overflow:hidden}.tn .bar i{display:block;height:100%;background:var(--or)}
+.tn.niet{border-style:dashed;opacity:.7}
+.tn.dim{opacity:.22}.tn.on{border-color:var(--or);box-shadow:0 0 0 3px color-mix(in srgb,var(--or) 25%,transparent)}
+.tn:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+.fac{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px}
+.fac h3{font:700 16px "Space Grotesk",sans-serif;margin:0 0 8px}
+.fc{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
+.fc:hover,.fc:focus-visible,.fc.on{background:color-mix(in srgb,var(--or) 12%,transparent);outline:none}
+.fc b{font-weight:600;font-size:14px}.fc small{display:block;color:var(--mute);font-size:12px}
+.tag{font:500 11px "JetBrains Mono",monospace;padding:2px 7px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.tag.ja{color:var(--live);border-color:var(--live)}.tag.deels{color:var(--conv);border-color:var(--conv)}.tag.nee{color:var(--mute)}
+.gk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.gk div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}.gk b{display:block;font:400 30px/1.05 Anton,sans-serif}.gk span{color:var(--mute);font-size:13px}
+.sug{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sc{border:1px solid var(--line);border-left:4px solid var(--or);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.sc h4{margin:0 0 4px;font:600 15px "Space Grotesk",sans-serif}.sc p{margin:0;color:var(--mute);font-size:13.5px}
+.sc .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+@media(max-width:1000px){.gwrap{grid-template-columns:minmax(0,1fr)}.sug{grid-template-columns:repeat(2,minmax(0,1fr))}.gk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sug{grid-template-columns:minmax(0,1fr)}.trow{flex-wrap:wrap}.tn{flex:1 1 40%}}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin:26px 0 22px}
+.tabs button{font:600 15px "Space Grotesk",sans-serif;color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:12px 16px;min-height:44px;cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--or)}
+.tabs button:focus-visible{outline:2px solid var(--or);outline-offset:-2px}
+.tp[hidden]{display:none}
+.khead{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.kbig{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:linear-gradient(135deg,hsl(0 0% 12%),hsl(0 0% 9%))}
+:root[data-theme=light] .kbig{background:var(--panel)}
+.kbig span{color:var(--mute);font-size:13px}.kbig b{display:block;font:400 clamp(28px,3vw,40px)/1.1 Anton,sans-serif;margin:4px 0}.kbig em{font:500 12px "JetBrains Mono",monospace;font-style:normal;color:var(--mute)}
+.kbig.hl{border-color:var(--or)}.kbig.hl b{color:var(--or)}
+.kvis{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+.kcard{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}.kcard h3{font:700 18px "Space Grotesk",sans-serif;margin:0 0 10px}
+.donut{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}.donut svg{width:200px;height:200px}
+.dt1{font:400 22px Anton,sans-serif;fill:var(--ink)}.dt2{font:500 11px Inter,sans-serif;fill:var(--mute)}
+.dl{display:grid;gap:2px}.dr{display:grid;grid-template-columns:10px minmax(0,1fr) 120px;gap:10px;align-items:start;padding:6px 4px;border-radius:8px}
+.dr:hover,.dr:focus-visible{background:color-mix(in srgb,var(--or) 10%,transparent);outline:none}.dr:hover .dw,.dr:focus-visible .dw{display:block}
+.dr>i{width:10px;height:10px;border-radius:3px;margin-top:5px}.dn b{font-size:14px}.dn small{display:flex;align-items:center;gap:5px;color:var(--mute);font-size:12px}.dn .dot{width:7px;height:7px}
+.dw{display:none!important}.dr:hover .dw,.dr:focus-visible .dw{display:block!important}
+.dv{text-align:right}.dv b{font-variant-numeric:tabular-nums;font-size:14px}.mb{display:block;height:5px;background:var(--line);border-radius:3px;margin-top:5px;overflow:hidden}.mb span{display:block;height:100%}
+.lr{display:grid;grid-template-columns:130px minmax(0,1fr) 110px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.lt2{font-size:13.5px;font-weight:500}.lb{position:relative;height:22px}.lb span{position:absolute;left:0;border-radius:4px}
+.ln{top:0;height:22px;background:var(--line)}.lv{top:5px;height:12px;background:var(--or)}
+.lvv{text-align:right}.lvv b{display:block;font:400 18px Anton,sans-serif}.lvv small{color:var(--mute);font-size:11.5px}
+.lr.cac .lt2{color:var(--or);font-weight:700}.lr.cac .lvv b{color:var(--or);font-size:22px}
+.lkey{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12.5px;color:var(--mute)}.lkey i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:6px}
+.kdet{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:var(--panel)}.kdet summary{cursor:pointer;font:600 15px "Space Grotesk",sans-serif;min-height:28px}
+.kdet .kgrid{margin-top:12px}
+@media(max-width:1000px){.khead{grid-template-columns:repeat(2,minmax(0,1fr))}.kvis{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.donut{grid-template-columns:minmax(0,1fr)}.donut svg{margin:auto}.lr{grid-template-columns:96px minmax(0,1fr) 90px}}
+.fig{box-shadow:0 0 60px -20px hsl(24 75% 63% / .3)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:22px}
+.kpi{background:var(--panel);padding:14px 16px}
+.kpi b{display:block;font:400 clamp(28px,3.2vw,40px)/1.05 Anton,sans-serif;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:14px}
+.map{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;margin-top:22px}
+.l3{position:absolute;transform:translate(-50%,8px);white-space:nowrap;font-size:13px;font-weight:600;color:var(--ink);text-shadow:0 0 6px var(--bg),0 0 2px var(--bg)}
+.l3.s{font-size:11px;font-weight:500;color:var(--mute);display:none}
+.l3.s.on{display:block}
+#views{display:inline-flex;gap:8px;margin-right:12px}
+.fig{position:relative;min-height:720px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.side h3{font:700 22px/1.15 "Space Grotesk",sans-serif;margin:6px 0 6px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.metrics{display:grid;gap:8px;margin:14px 0}
+.metrics div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.metrics b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;color:var(--mute);font-size:14px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button.f{font:500 15px "Space Grotesk",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:0 16px;min-height:44px;cursor:pointer}
+button.f[aria-pressed=true]{border-color:var(--or);color:var(--or)}
+button.f.cta{background:var(--or);color:hsl(0 0% 7%);border-color:var(--or);font-weight:600}
+button.f:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:14px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.note{color:var(--mute);font-size:14px;margin-top:10px}
+.scroll{overflow-x:auto}
+svg text{font-family:Inter,sans-serif}
+.node{cursor:pointer}
+.node:focus{outline:none}
+.node:focus-visible circle.ring{stroke:var(--ink);stroke-width:2}
+@keyframes flow{to{stroke-dashoffset:-24}}
+.edge.live{stroke-dasharray:2 10;animation:flow 1.4s linear infinite}
+@media (prefers-reduced-motion:reduce){.edge.live{animation:none}}
+@media(max-width:900px){.map{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:620px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="brand"><svg viewBox="0 0 477.81 294.53" role="img" aria-label="Rebel Force"><g class="c1"><path d="M0,144.8L35.67,0h44.43c7.4,0,12.58,1.69,15.54,5.06,2.95,3.37,4.33,8.09,4.12,14.15-.21,6.06-1.31,13.18-3.33,21.35-1.95,7.9-4.5,14.21-7.67,18.92-3.17,4.72-7.74,7.98-13.72,9.79,4.32.93,6.96,3.2,7.91,6.79.95,3.59.73,8.24-.68,13.94l-13.5,54.79h-28.55l13.97-56.68c1.04-4.22.82-6.84-.66-7.86-1.48-1.01-4.14-1.52-7.97-1.52l-16.28,66.06H0ZM51.91,53.64h6.99c4,0,7.08-4.36,9.23-13.08,1.39-5.65,1.86-9.35,1.42-11.11-.45-1.75-1.88-2.63-4.29-2.63h-6.75l-6.61,26.82Z"/><path d="M80.3,144.8L115.97,0h57.92l-6.89,27.97h-28.47l-6.95,28.22h27.31l-6.71,27.23h-27.31l-8.17,33.16h30.36l-6.95,28.22h-59.81Z"/><path d="M149.65,144.8L185.33,0h39.24c10.53,0,17.56,2.56,21.1,7.69,3.54,5.13,3.85,13.59.94,25.38l-1.56,6.33c-1.68,6.8-4.25,12.31-7.74,16.54-3.48,4.22-7.88,6.99-13.19,8.31,6.12,1.65,9.55,5.5,10.27,11.56.73,6.06.02,13.45-2.13,22.17-2.31,9.38-5.21,17.58-8.69,24.6-3.49,7.02-8.01,12.48-13.58,16.37-5.57,3.89-12.6,5.84-21.1,5.84h-39.24ZM187.12,119.29c7.51,0,12.15-3.56,13.91-10.7l4.46-18.1c1.01-4.11,1.2-7.36.55-9.75-.65-2.39-2.67-3.58-6.07-3.58h-5.35l-10.34,41.96c1.18.11,2.13.16,2.84.16ZM200.19,54.55h5.92c2.69,0,4.67-1.04,5.95-3.13,1.28-2.08,2.28-4.58,3-7.49l3.59-14.56c1.15-4.66-.33-6.99-4.45-6.99h-6.09l-7.93,32.17Z"/><path d="M230.28,144.8L265.95,0h57.92l-6.89,27.97h-28.47l-6.95,28.22h27.31l-6.71,27.23h-27.31l-8.17,33.16h30.36l-6.95,28.22h-59.81Z"/><path d="M299.63,144.8L335.31,0h28.96l-29.59,120.12h29.78l-6.08,24.68h-58.74Z"/><path d="M445.84,167.33l4.55-16.88h-2.71l1.08-4.01h9.99l-1.08,4.01h-2.71l-4.55,16.88h-4.57Z"/><path d="M454.39,167.33l5.63-20.89h6.96l-1.51,12.74,5.34-12.74h7.02l-5.63,20.89h-4.18l4.05-15.05-6.67,15.05h-4.1l1.28-15.05-4.05,15.05h-4.13Z"/></g><g class="c2"><path d="M30.34,293.21l35.67-144.8h57.92l-6.95,28.22h-28.79l-5.67,23.04h27.31l-6.87,27.89h-27.31l-16.17,65.65h-29.12Z"/><path d="M131.78,294.53c-11.57,0-19.56-3.5-23.95-10.49-4.39-6.99-4.96-17.1-1.7-30.32l16.95-68.78c3.05-12.39,8.4-21.8,16.04-28.22,7.64-6.42,17.3-9.63,28.99-9.63s19.76,3.21,24.24,9.63c4.48,6.42,5.19,15.82,2.14,28.22l-16.95,68.78c-3.26,13.22-8.81,23.32-16.64,30.32-7.84,6.99-17.54,10.49-29.12,10.49ZM138.6,267.87c4.39,0,7.63-4.25,9.72-12.75l17.41-70.67c1.76-7.13.5-10.7-3.78-10.7-4.83,0-8.14,3.65-9.94,10.94l-17.39,70.59c-1.11,4.5-1.35,7.72-.74,9.67.62,1.95,2.19,2.92,4.71,2.92Z"/><path d="M179.49,293.21l35.67-144.8h44.43c7.4,0,12.58,1.69,15.54,5.06,2.95,3.37,4.33,8.09,4.12,14.15-.21,6.06-1.31,13.18-3.33,21.35-1.95,7.9-4.5,14.21-7.67,18.92-3.17,4.72-7.74,7.98-13.72,9.79,4.32.93,6.96,3.2,7.91,6.79.95,3.59.72,8.24-.68,13.94l-13.5,54.79h-28.55l13.97-56.68c1.04-4.22.82-6.84-.66-7.86-1.48-1.01-4.14-1.52-7.97-1.52l-16.28,66.06h-29.29ZM231.41,202.06h6.99c4,0,7.08-4.36,9.23-13.08,1.39-5.65,1.86-9.35,1.42-11.11-.45-1.75-1.88-2.63-4.29-2.63h-6.75l-6.61,26.82Z"/><path d="M293.2,294.53c-10.48,0-18.11-3.26-22.89-9.79-4.78-6.53-5.73-15.66-2.83-27.4l16.46-66.8c3.46-14.04,8.89-24.79,16.3-32.25,7.4-7.46,17.39-11.19,29.95-11.19,6.86,0,12.65,1.26,17.37,3.78,4.73,2.52,8.01,6.29,9.84,11.31,1.83,5.02,1.81,11.34-.06,18.96l-6.16,25.01h-28.79l5.27-21.39c1.07-4.33,1.24-7.25.51-8.76-.73-1.51-2.24-2.26-4.54-2.26-2.69,0-4.74.97-6.15,2.92-1.41,1.95-2.52,4.54-3.32,7.77l-17.86,72.48c-.99,4-1.09,6.83-.32,8.47.77,1.65,2.26,2.47,4.45,2.47,2.47,0,4.46-1.01,5.97-3.04,1.51-2.03,2.67-4.66,3.47-7.9l6.43-26.08h29.12l-6.75,27.4c-3.13,12.72-8.62,21.95-16.45,27.68-7.83,5.73-17.5,8.6-29.02,8.6Z"/><path d="M339.68,293.21l35.67-144.8h57.92l-6.89,27.97h-28.47l-6.95,28.22h27.31l-6.71,27.23h-27.31l-8.17,33.16h30.36l-6.95,28.22h-59.81Z"/></g></svg><span id="sub">B2B Groeimachine · TFI Group</span></div>
+  <div class="tools"><button class="f" id="b-tools" aria-pressed="false">Toolnamen</button><button class="f" id="b-anon" aria-pressed="false">Anoniem</button><button class="f cta" id="b-pres">Presenteren</button></div></header>
+<section class="band"><div class="wrap">
+  <p class="eye" id="eye">Commerciële machine · live overzicht</p>
+  <h1 id="titel">Wat er voor <em>TFI</em> draait</h1>
+  <p class="lead" id="lead">Eén commerciële machine voor Dux, Grow, Mr. Maas en Salunova. Van bron tot warm gesprek: elke knoop is een onderdeel dat draait, klaarstaat of nog gekoppeld moet worden.</p>
+  <nav class="tabs" role="tablist" aria-label="Weergave">
+    <button role="tab" data-t="overzicht">Overzicht</button><button role="tab" data-t="groei">Groeiplan</button><button role="tab" data-t="kosten">Kosten &amp; rendement</button><button role="tab" data-t="kaart">Systeemkaart</button>
+  </nav>
+  <div class="tp" data-tab="overzicht">
+  <div class="funnel" id="funnel"></div>
+  <div class="vel" id="vel"></div>
+  <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="tp" data-tab="groei"><div id="groei"></div></div>
+  <div class="tp" data-tab="kosten"><div id="kosten"></div></div>
+  <div class="tp" data-tab="kaart">
+  <div class="filters"><span id="views"></span><span id="filters" style="display:contents" aria-label="Toon de route van één label"></span></div>
+  <div class="map">
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Systeemkaart van bronnen, database, labels, kanalen en resultaten"></svg>
+      <div id="g3" style="position:absolute;inset:0"></div>
+      <p id="hint3" class="note" style="position:absolute;left:14px;bottom:8px;margin:0">Slepen om te draaien, scrollen om te zoomen, klik op een knoop</p></div>
+    <aside class="side" id="side" aria-live="polite"></aside>
+  </div>
+  <div class="legend">
+    <span class="pill"><i class="dot" style="background:var(--live)"></i>Live</span>
+    <span class="pill"><i class="dot" style="background:var(--klaar)"></i>Klaar, nog niet aan</span>
+    <span class="pill"><i class="dot" style="background:var(--uit)"></i>Uit of wacht op koppeling</span>
+    <span class="pill"><i class="dot" style="background:var(--fout)"></i>Fout</span>
+    <span class="pill"><i class="dot" style="border-radius:2px;background:var(--mute)"></i>Applicatie</span>
+    <span class="pill"><i class="dot" style="border-radius:0;transform:rotate(45deg) scale(.8);background:var(--mute)"></i>Flow</span>
+    <span class="pill">Rondje: onderdeel van de keten</span>
+    <span class="pill">Bewegende stippen: hier stroomt nu data</span>
+  </div>
+<div class="grid2" style="margin-top:32px">
+  <div>
+    <h2>Per label</h2>
+    <div class="scroll"><table class="stack" id="labels"><thead><tr><th>Label</th><th class="n">Prospects</th><th class="n">Beslissers</th><th class="n">In mail</th><th class="n">In LinkedIn</th><th class="n">Warm of gesprek</th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div>
+    <h2>Applicaties</h2>
+    <div class="scroll"><table class="stack" id="apps"><thead><tr><th>Applicatie</th><th>Wat</th><th>Waarom</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+<div style="margin-top:32px"><h2>Flows</h2><div class="scroll"><table class="stack" id="flows"><thead><tr><th>Flow</th><th>Wat</th><th>Waarom</th><th>Ritme</th><th>Status</th></tr></thead><tbody></tbody></table></div></div>
+  </div>
+  <p class="note" id="stand">Stand wordt geladen…</p><p class="note" id="err3" hidden></p>
+</div></section>
+
+<script>
+{
+let TOOLS=false,ANON=false;
+const TOOLMAP=[[/Google Jobs \(SerpApi\)/g,'Vacaturesignalen'],[/Supabase \(Postgres, EU\)|Supabase \(EU\)|Supabase/g,'Databaseplatform (EU)'],[/Apollo\.io|Apollo/g,'Engagementplatform'],[/\bn8n\b/g,'Automatiseringsplatform'],[/ReachBoost/g,'LinkedIn-automatisering'],[/Mailpool/g,'Inbox-infrastructuur'],[/Pipedrive \(4×\)|Pipedrives|Pipedrive/g,'CRM'],[/\bClay\b/g,'Verrijkingsplatform'],[/\bClaude\b/g,'AI-assistent'],[/SerpApi/g,'vacaturebron']];
+const ANONMAP=[[/Mr\. Maas/g,'Label C'],[/\bDux\b/g,'Label A'],[/\bGrow\b/g,'Label B'],[/Salunova/g,'Label D'],[/\bScott\b/g,'Afzender 1'],[/\bDamon\b/g,'Afzender 2'],[/\bLaurens\b/g,'Afzender 3'],[/\bRonald\b/g,'Afzender 4'],[/\bGino\b/g,'Afzender 5'],[/TFI Group/g,'de klant'],[/\bTFI\b/g,'Klant']];
+const tx=v=>{let s=String(v??'');if(!TOOLS)TOOLMAP.forEach(([r,t])=>s=s.replace(r,t));if(ANON)ANONMAP.forEach(([r,t])=>s=s.replace(r,t));return s};
+const esc=v=>tx(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>typeof v==='number'?v.toLocaleString('nl-NL'):esc(v??'—');
+const COLS=['Bronnen','Data','Beslissen','Labels','Kanalen','Resultaat'];
+const N=[
+ {id:'crawler',c:0,r:0,t:'Lead-crawler',d:'Zoekt wekelijks bedrijven per ICP en zet ze in de database.',ritme:'Wekelijks',app:'Apollo.io',waarom:'Een gevulde trechter zonder handwerk: elke ICP levert vanzelf nieuwe bedrijven op.'},
+ {id:'signalen',c:0,r:1,t:'Koopsignalen',d:'Vacatures die op een koopmoment wijzen, per label.',ritme:'Werkdagen',app:'Google Jobs (SerpApi)',waarom:'Wie nu werft voor finance, wagenpark of data heeft nu een probleem: dat is het beste moment om te benaderen.'},
+ {id:'crm',c:0,r:2,t:'CRM-relaties',d:'Klanten en lopende deals uit de vier CRM\'s: nooit koud benaderen.',ritme:'Dagelijks',app:'Pipedrive (4×)',waarom:'Klanten en lopende deals mogen nooit een koude mail krijgen; het CRM is de blacklist en straks de plek voor beltaken.'},
+ {id:'verrijking',c:0,r:3,t:'Verrijking-ontvangst',d:'Ontvangt accounts, contacten en signalen uit externe verrijking.',ritme:'Op afroep',app:'Clay',waarom:'Extra data (omzet, techstack, signalen) maakt de ICP-score en personalisatie scherper.'},
+ {id:'db',c:1,r:0.8,t:'Centrale database',d:'Alle bedrijven, contacten, ICP-scores en statussen van alle labels op één plek.',ritme:'Altijd',app:'Supabase (Postgres, EU)',waarom:'Eén bron van waarheid voor vier labels: geen dubbele benadering, één prioriteit, alles meetbaar.'},
+ {id:'profielen',c:1,r:2.2,t:'Profielzoeker',d:'Zoekt per bedrijf de beslissers op rol, gratis en zonder e-mail. Dux eerst.',ritme:'Elk uur 08–18',app:'Apollo.io',waarom:'Beslissers vinden kost hier geen credits; pas bij inschrijving betalen we voor e-mail of LinkedIn-URL.'},
+ {id:'router',c:2,r:0.8,t:'Router & waterval',d:'Kiest per bedrijf het label, de laag en de twee beste contacten.',ritme:'Elk uur',app:'n8n + Supabase',waarom:'Bepaalt automatisch wie welk label en welke laag krijgt, zodat niemand dubbel of te vroeg benaderd wordt.'},
+ {id:'sporen',c:2,r:2.2,t:'Prioriteit & sporen',d:'Volgorde Dux, Grow, Mr. Maas, Salunova. Dux in twee sporen: Scott (haven, logistiek, productie) en Damon.',ritme:'Bij elke batch',app:'Supabase',waarom:'Dux eerst, en per spoor de juiste afzender en boodschap: haven en productie bij Scott, de rest bij Damon.'},
+ {id:'dux',c:3,r:0,t:'Dux',d:'Company brain en AI-enablement.',lab:1},
+ {id:'grow',c:3,r:1,t:'Grow',d:'Detachering en procesinrichting finance.',lab:1},
+ {id:'mrmaas',c:3,r:2,t:'Mr. Maas',d:'Wagenpark en mobiliteitsbeheer.',lab:1},
+ {id:'salunova',c:3,r:3,t:'Salunova',d:'Pharma en medtech marketing.',lab:1},
+ {id:'mailin',c:4,r:0,t:'Mail-instroom',d:'Zet elke werkdag nieuwe beslissers met geverifieerd adres in de mailreeks. Start met 2 per inbox, elke 3 dagen +2.',ritme:'Werkdagen 08:05',app:'n8n + Apollo.io',waarom:'Rustige oploop beschermt de inboxen en houdt de kwaliteit hoog: elke dag een vaste, kleine groep.'},
+ {id:'mail',c:4,r:1,t:'Mail-engine',d:'Gepersonaliseerde mailreeksen per label en spoor vanaf aparte inboxen.',ritme:'Ma–vr 08–17',app:'Apollo.io + Mailpool',waarom:'Persoonlijke reeksen per label en spoor, verstuurd vanaf aparte domeinen zodat de hoofddomeinen veilig blijven.'},
+ {id:'warmup',c:4,r:2,t:'Inbox-opwarming',d:'Houdt de reputatie van de 8 inboxen gezond.',ritme:'Doorlopend',app:'Mailpool',waarom:'Nieuwe inboxen hebben reputatie nodig voordat ze volume aankunnen; anders landt alles in spam.'},
+ {id:'liin',c:4,r:3,t:'LinkedIn-aanvulling',d:'Zet elke werkdag per label 15 beslissers klaar voor LinkedIn.',ritme:'Werkdagen 07:15',app:'n8n + Apollo.io + ReachBoost',waarom:'Mail en LinkedIn op hetzelfde contact verdubbelt de kans op een reactie.'},
+ {id:'li',c:4,r:4,t:'LinkedIn-engine',d:'Connectieverzoek en opvolging vanaf de profielen van de afzenders.',ritme:'Ma–vr 08:30–17',app:'ReachBoost',waarom:'Tweede kanaal vanaf echte profielen van de afzenders: persoonlijk en op schaal.'},
+ {id:'uitstap',c:5,r:0.5,t:'Uitstap bij klik of reply',d:'Stopt alle reeksen van dat contact zodra het reageert of klikt.',ritme:'Direct',app:'Apollo.io (workflows)',waarom:'Wie reageert of klikt krijgt geen geautomatiseerde mail meer, maar aandacht van een mens.'},
+ {id:'terug',c:5,r:1.7,t:'Engagement-terugkoppeling',d:'Reply, interesse en geboekte meetings uit LinkedIn worden warme signalen.',ritme:'Direct',app:'n8n + ReachBoost',waarom:'LinkedIn-reacties tellen mee in dezelfde waterval als mail, zodat warme bedrijven direct omhoog gaan.'},
+ {id:'warm',c:5,r:2.9,t:'Warme leads',d:'Per label een lijst met contacten die reageerden.',ritme:'Direct',app:'Apollo.io (lijsten)',waarom:'Eén overzicht per label van wie warm is, als basis voor opvolging.'},
+ {id:'crmtaak',c:5,r:4.1,t:'Beltaak in CRM',d:'Warm contact wordt een beltaak bij de juiste persoon: Damon of Scott, Laurens, Ronald, Gino.',ritme:'Gepland',app:'Pipedrive',waarom:'Opvolging hoort in het CRM bij de verkoper, niet in de verzendtool.'}
+];
+const E=[['crawler','db'],['signalen','db'],['crm','db'],['verrijking','db'],['db','profielen'],['profielen','router'],['db','router'],['router','sporen'],
+ ['sporen','dux'],['sporen','grow'],['sporen','mrmaas'],['sporen','salunova'],
+ ...['dux','grow','mrmaas','salunova'].flatMap(l=>[[l,'mailin'],[l,'liin']]),
+ ['mailin','mail'],['warmup','mail'],['liin','li'],['mail','uitstap'],['li','terug'],['uitstap','warm'],['terug','warm'],['warm','crmtaak']];
+// Satellieten: alleen in de 3D-graaf, voor het volledige beeld
+const SAT=[
+ {id:'p-scott',t:'Scott',d:'Afzender en beller Dux: haven, logistiek en productie.',status:'live',to:['dux','mail']},
+ {id:'p-damon',t:'Damon',d:'Afzender en beller Dux: finance, directie, bouw en vastgoed. Ook LinkedIn-afzender Dux.',status:'live',to:['dux','mail','li']},
+ {id:'p-laurens',t:'Laurens',d:'Afzender en beller Grow, ook op LinkedIn.',status:'live',to:['grow','mail','li']},
+ {id:'p-ronald',t:'Ronald',d:'Afzender en beller Mr. Maas, ook op LinkedIn.',status:'live',to:['mrmaas','mail','li']},
+ {id:'p-gino',t:'Gino',d:'Afzender en beller Salunova.',status:'klaar',to:['salunova']},
+ {id:'s-dux-scott',t:'Reeks Dux · haven',d:'Drie mails, company brain voor haven, logistiek en productie.',status:'live',to:['dux','mail']},
+ {id:'s-dux-damon',t:'Reeks Dux · finance',d:'Drie mails, company brain voor finance, directie, bouw en vastgoed.',status:'live',to:['dux','mail']},
+ {id:'s-grow-proc',t:'Reeks Grow · procesinrichting',d:'Drie mails voor CFO en financieel directeur.',status:'live',to:['grow','mail']},
+ {id:'s-grow-det',t:'Reeks Grow · detachering',d:'Drie mails voor finance managers.',status:'live',to:['grow','mail']},
+ {id:'s-maas',t:'Reeks Mr. Maas',d:'Drie mails voor facility en HR, 100 tot 400 voertuigen.',status:'live',to:['mrmaas','mail']},
+ ...['dux','grow','mrmaas','salunova'].map(l=>({id:'c-'+l,t:'LinkedIn-campagne '+({dux:'Dux',grow:'Grow',mrmaas:'Mr. Maas',salunova:'Salunova'})[l],d:'Connectieverzoek en opvolging. Start na publicatie.',status:'klaar',to:[l,'li']})),
+ ...['dux','grow','mrmaas','salunova'].map(l=>({id:'w-'+l,t:'Warm · '+({dux:'Dux',grow:'Grow',mrmaas:'Mr. Maas',salunova:'Salunova'})[l],d:'Contacten van dit label die klikten of reageerden.',status:l==='salunova'?'klaar':'live',to:[l,'warm']})),
+ {id:'l2',t:'Laag 2 · andere invalshoek',d:'Tweede mailreeks na 30 dagen voor wie niet reageerde.',status:'klaar',to:['router','mail']},
+ {id:'l3',t:'Laag 3 · warm opvolgen',d:'Bedrijven met warme signalen krijgen persoonlijke opvolging.',status:'klaar',to:['router','warm']}
+];
+
+const APPS=[
+ {id:'a-apollo',kind:'app',t:'Apollo.io',status:'live',d:'Prospectdatabase, e-mailsequences, lijsten en uitstap-workflows in het TFI-account.',waarom:'Data, verzending en reactiedetectie in één platform; minder losse tools en één bron voor contactstatus.',to:['crawler','profielen','mail','uitstap','warm','mailin','liin']},
+ {id:'a-n8n',kind:'app',t:'n8n',status:'live',d:'Automatiseringsplatform op eigen hosting dat alle flows tussen de systemen draait.',waarom:'Eigen regie en geen kosten per taak; elke stap is zichtbaar, te testen en aan te passen.',to:['router','mailin','liin','profielen','terug','crm','crawler','signalen','verrijking']},
+ {id:'a-supabase',kind:'app',t:'Supabase (EU)',status:'live',d:'Postgres-database TFI-Group met bedrijven, contacten, ICP-scores, routeringsregels en sporen.',waarom:'Eén bron van waarheid voor vier labels; dedupe, prioriteit en meting op één plek, data in de EU.',to:['db','sporen','router']},
+ {id:'a-reachboost',kind:'app',t:'ReachBoost',status:'klaar',d:'LinkedIn-automatisering met campagnes per label vanaf de profielen van de afzenders.',waarom:'Tweede kanaal naast mail; multichannel op hetzelfde contact verhoogt de respons.',to:['li','terug','liin']},
+ {id:'a-mailpool',kind:'app',t:'Mailpool',status:'live',d:'Acht aparte verzendinboxen op eigen domeinen, inclusief opwarming.',waarom:'Beschermt de hoofddomeinen van de labels en houdt de afleverbaarheid hoog.',to:['mail','warmup']},
+ {id:'a-pipedrive',kind:'app',t:'Pipedrive (4×)',status:'uit',d:'CRM per label: Mr. Maas, Grow, Dux en Salunova.',waarom:'Klanten en deals uitsluiten van outreach; straks de plek waar warme leads als beltaak landen.',to:['crm','crmtaak']},
+ {id:'a-serpapi',kind:'app',t:'Google Jobs (SerpApi)',status:'klaar',d:'Vacaturedata als koopsignaal per label.',waarom:'Wervingsbehoefte is het scherpste moment om een bedrijf te benaderen.',to:['signalen']},
+ {id:'a-clay',kind:'app',t:'Clay',status:'klaar',d:'Verrijking van bedrijven en contacten.',waarom:'Extra data maakt ICP-score en personalisatie scherper.',to:['verrijking']},
+ {id:'a-claude',kind:'app',t:'Claude',status:'live',d:'Schrijft de copy, bouwt en bewaakt de flows, houdt deze kaart bij.',waarom:'Snelheid in bouwen en bijsturen; elke wijziging is direct doorgevoerd en gedocumenteerd.',to:['router','mail','db']}
+];
+const FLOWS=[
+ {id:'f01',kind:'flow',t:'TFI | 01 Pipedrive (4 CRM) → database',status:'uit',ritme:'Dagelijks',d:'Leest organisaties, deals en personen uit de vier Pipedrives; gewonnen wordt klant, open wordt in gesprek.',waarom:'Nulmeting en blacklist: nooit koud mailen naar klanten of lopende deals.',to:['crm','a-n8n','a-pipedrive']},
+ {id:'f01b',kind:'flow',t:'TFI | 01b Pipedrive-import via webhook',status:'live',ritme:'Op afroep',d:'Neemt handmatig aangeleverde relaties op in de database.',waarom:'Bestaande relaties uitsluiten zolang de CRM-koppeling er nog niet is.',to:['crm','a-n8n']},
+ {id:'f02',kind:'flow',t:'TFI | 02 Lead-crawler Apollo per ICP → database',status:'klaar',ritme:'Wekelijks',d:'Haalt per actieve ICP bedrijven op en koppelt ze aan elk label waar ze passen. 1 credit per pagina.',waarom:'Nieuwe bedrijven in de trechter zonder handwerk.',to:['crawler','a-n8n','a-apollo']},
+ {id:'f03',kind:'flow',t:'TFI | 03 Signaal-crawler vacatures → database',status:'klaar',ritme:'Werkdagen',d:'Zoekt koopmoment-vacatures per label; wervingsbureaus worden overgeslagen.',waarom:'Benaderen op het moment dat de behoefte er is.',to:['signalen','a-n8n','a-serpapi']},
+ {id:'f04',kind:'flow',t:'TFI | 04 Lijstbouwer → Apollo-lijst per label',status:'uit',ritme:'Vervangen',d:'Eerste versie van de lijstopbouw.',waarom:'Vervangen door 04b met oploop en sporen.',to:['mailin','a-n8n']},
+ {id:'f04b',kind:'flow',t:'TFI | 04b Mail-instroom laag 1 → Apollo-sequence',status:'live',ritme:'Werkdagen 08:05',d:'Per label en spoor nieuwe beslissers met geverifieerd adres in de juiste reeks, vanaf de juiste inbox. 1 credit p.p.',waarom:'Gecontroleerde oploop: 2 per inbox per dag, elke 3 dagen +2, maximaal 20.',to:['mailin','a-n8n','a-apollo']},
+ {id:'f05',kind:'flow',t:'TFI | 05 Ontvangst verrijking → database',status:'klaar',ritme:'Op afroep',d:'Webhook voor accounts, contacten en signalen uit Clay en crawlers.',waarom:'Externe verrijking komt in dezelfde ICP-koppeling terecht.',to:['verrijking','a-n8n','a-clay']},
+ {id:'f06',kind:'flow',t:'TFI | 06 Profielen ophalen per bedrijf → database',status:'live',ritme:'Elk uur 08–18',d:'400 bedrijven per run, beslissers met de ICP-rollen van elk label. Geen credits.',waarom:'Elke prospect krijgt de juiste beslisser, Dux eerst.',to:['profielen','a-n8n','a-apollo']},
+ {id:'f07',kind:'flow',t:'TFI | 07 LinkedIn-aanvulling → ReachBoost',status:'live',ritme:'Werkdagen 07:15',d:'Per label de 15 beste beslissers, LinkedIn-URL via Apollo, direct in de ReachBoost-campagne. 1 credit p.p.',waarom:'Hetzelfde contact ook via LinkedIn: multichannel.',to:['liin','a-n8n','a-apollo','a-reachboost']},
+ {id:'f08',kind:'flow',t:'TFI | 08 Router → waterval',status:'live',ritme:'Elk uur',d:'Kiest per bedrijf en label de laag, het kanaal en de 2 beste contacten. Alleen database.',waarom:'De waterval: van koud naar warm zonder dubbele benadering.',to:['router','a-n8n','a-supabase']},
+ {id:'f10',kind:'flow',t:'TFI | 10 ReachBoost engagement → database',status:'live',ritme:'Direct',d:'Reply, interesse, hot lead en meeting uit LinkedIn worden warme signalen.',waarom:'Warme bedrijven gaan automatisch naar laag 3.',to:['terug','a-n8n','a-reachboost']},
+ {id:'f-uit',kind:'flow',t:'Apollo | 4× Waterval uitstappen (klik/reply → warm)',status:'live',ritme:'Direct',d:'Stopt alle reeksen van een contact bij klik of reply en zet het op de WARM-lijst van het label.',waarom:'Geen automatische mail meer naar wie reageert.',to:['uitstap','a-apollo']},
+ {id:'f-door',kind:'flow',t:'Apollo | Waterval doorval laag 1 → 2 → 3',status:'klaar',ritme:'Na 14 en 30 dagen',d:'Wie niet reageert schuift door naar de reeks met een andere invalshoek.',waarom:'Een tweede kans met een ander verhaal in plaats van dezelfde mail opnieuw.',to:['l2','router','a-apollo']}
+];
+
+SAT.push(...APPS,...FLOWS);
+SAT.forEach(s=>s.sat=1);
+// reeksen en campagnes aan hun applicatie
+SAT.forEach(s=>{if(s.id.startsWith('s-'))s.to.push('a-apollo');if(s.id.startsWith('c-'))s.to.push('a-reachboost');if(s.id.startsWith('w-'))s.to.push('a-apollo');});
+const BYID=Object.fromEntries(N.concat(SAT).map(n=>[n.id,n]));
+let view='3d';
+let S={nodes:{},kpi:{},labels:{}}, sel='db', focus=null;
+const col=s=>({live:'var(--live)',klaar:'var(--klaar)',uit:'var(--uit)',fout:'var(--fout)'}[s]||'var(--uit)');
+const stLabel=s=>({live:'Live',klaar:'Klaar, nog niet aan',uit:'Uit of wacht op koppeling',fout:'Fout'}[s]||'Onbekend');
+const st=id=>(S.nodes[id]||{}).status||(BYID[id]&&BYID[id].status)||'uit';
+const path=l=>{const set=new Set([l]);const fw=['mailin','mail','uitstap','warm','crmtaak','liin','li','terug','warmup'];const bw=['sporen','router','profielen','db','crawler','signalen','crm','verrijking'];fw.concat(bw).forEach(x=>set.add(x));return set};
+
+const svg=document.getElementById('svg'), fig=document.getElementById('fig');
+function draw(){
+  const W=fig.clientWidth,H=fig.clientHeight,narrow=W<620;
+  const padX=narrow?54:80, padR=narrow?60:130, padY=56, cw=(W-padX-padR)/5;
+  const pos={};
+  N.forEach(n=>{const rows=Math.max(...N.filter(m=>m.c===n.c).map(m=>m.r))+1;const span=Math.max(rows,4);
+    pos[n.id]={x:padX+n.c*cw,y:padY+(n.r+0.5)*(H-2*padY)/span+((4-rows)*(H-2*padY)/span)/2};});
+  const on=focus?path(focus):null;
+  let s='';
+  COLS.forEach((c,i)=>{const x=padX+i*cw;s+=`<text x="${x}" y="26" text-anchor="middle" fill="var(--mute)" font-size="${narrow?11:13}">${narrow?c.slice(0,4)+'.':c}</text>`;});
+  E.forEach(([a,b])=>{const p=pos[a],q=pos[b];const live=st(a)==='live'&&st(b)==='live';const dim=on&&!(on.has(a)&&on.has(b));
+    const mx=(p.x+q.x)/2;const d=`M${p.x},${p.y} C${mx},${p.y} ${mx},${q.y} ${q.x},${q.y}`;
+    s+=`<path d="${d}" fill="none" stroke="var(--line)" stroke-width="1.5" opacity="${dim?.25:1}"/>`;
+    if(live&&!dim)s+=`<path class="edge live" d="${d}" fill="none" stroke="var(--live)" stroke-width="2" stroke-linecap="round" opacity=".8"/>`;});
+  N.forEach(n=>{const p=pos[n.id],m=S.nodes[n.id]||{},c=col(st(n.id));const dim=on&&!on.has(n.id);
+    const r=n.id==='db'?(narrow?16:22):n.lab?(narrow?13:17):(narrow?9:11);
+    const big=m.kop!=null?fmt(m.kop):'';
+    s+=`<g class="node" tabindex="0" role="button" aria-label="${esc(n.t)}: ${esc(stLabel(st(n.id)))}" data-id="${n.id}" opacity="${dim?.25:1}">
+      <circle cx="${p.x}" cy="${p.y}" r="${r+9}" fill="${c}" opacity=".12"/>
+      <circle class="ring" cx="${p.x}" cy="${p.y}" r="${r}" fill="var(--bg)" stroke="${c}" stroke-width="${sel===n.id?3.5:2}" ${n.id==='crmtaak'?'stroke-dasharray="4 4"':''}/>
+      <circle cx="${p.x}" cy="${p.y}" r="${r*.45}" fill="${c}"/>
+      <text x="${p.x}" y="${p.y+r+16}" text-anchor="middle" fill="var(--ink)" font-size="${narrow?10.5:13}" font-weight="600">${esc(narrow&&n.t.length>14?n.t.split(' ')[0]:n.t)}</text>
+      ${big&&!narrow?`<text x="${p.x}" y="${p.y+r+32}" text-anchor="middle" fill="var(--mute)" font-size="12">${big}</text>`:''}
+    </g>`;});
+  svg.innerHTML=s;
+}
+const ro=new ResizeObserver(draw);ro.observe(fig);
+function pick(id){sel=id;draw();side();}
+svg.addEventListener('click',e=>{const g=e.target.closest('.node');if(g)pick(g.dataset.id)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.node');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(g.dataset.id)}});
+function side(){const n=BYID[sel],m=S.nodes[sel]||{},s=st(sel);
+  const rows=(m.metrics||[]).map(([k,v])=>`<div><span>${esc(k)}</span><b>${fmt(v)}</b></div>`).join('');
+  const fl=FLOWS.filter(f=>f.to.includes(sel)).map(f=>f.t), ap=APPS.filter(a=>a.to.includes(sel)).map(a=>a.t);
+  const used=n.kind?SAT.concat(N).filter(x=>n.to.includes(x.id)||(x.to||[]).includes(sel)).filter(x=>x.id!==sel&&!x.kind).map(x=>x.t):[];
+  const li=(t,a)=>a.length?`<p class="note" style="margin:10px 0 0"><b style="color:var(--ink)">${t}</b><br>${a.map(esc).join('<br>')}</p>`:'';
+  document.getElementById('side').innerHTML=`<span class="pill"><i class="dot" style="background:${col(s)}"></i>${esc(stLabel(s))}${n.kind?' · '+(n.kind==='app'?'applicatie':'flow'):''}</span>
+   <h3>${esc(n.t)}</h3>
+   <p style="margin:0"><b>Wat</b><br><span style="color:var(--mute)">${esc(n.d)}</span></p>
+   ${n.waarom?`<p style="margin:10px 0 0"><b>Waarom</b><br><span style="color:var(--mute)">${esc(n.waarom)}</span></p>`:''}
+   ${rows?`<div class="metrics">${rows}</div>`:''}
+   ${n.ritme?`<p class="note">Ritme: ${esc(n.ritme)}</p>`:''}
+   ${n.app&&!n.kind?`<p class="note">Draait op: ${esc(n.app)}</p>`:''}
+   ${li('Flows',fl)}${li('Applicaties',ap)}${li('Gebruikt voor',used)}
+   ${m.toelichting?`<p class="note">${esc(m.toelichting)}</p>`:''}`;}
+function filters(){const f=document.getElementById('filters');
+  f.innerHTML=[['','Alles'],['dux','Dux'],['grow','Grow'],['mrmaas','Mr. Maas'],['salunova','Salunova']].map(([k,t])=>`<button class="f" data-k="${k}" aria-pressed="${(focus||'')===k}">${esc(t)}</button>`).join('');}
+document.getElementById('filters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;focus=b.dataset.k||null;if(focus)sel=focus;filters();draw();side();paint3();});
+function views(){document.getElementById('views').innerHTML=[['3d','3D-graaf'],['2d','Proceskaart']].map(([k,t])=>`<button class="f" data-v="${k}" aria-pressed="${view===k}">${t}</button>`).join('')+(view==='3d'?`<button class="f" data-v="flows" aria-pressed="${!G||G.showFlows}">Flownamen</button>`:'');
+  const is3=view==='3d';svg.style.display=is3?'none':'';['g3','hint3'].forEach(i=>document.getElementById(i).style.display=is3?'':'none');}
+document.getElementById('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v==='flows'){if(G){G.showFlows=!G.showFlows;views()}return}view=b.dataset.v;views();if(view==='3d')start3();else draw();});
+
+// ---------- 3D (eigen canvas-renderer, geen WebGL nodig) ----------
+let G=null;
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim()||'#888';
+const inFocus=id=>{if(!focus)return true;const p=path(focus);const n=BYID[id];if(p.has(id))return true;return !!(n&&n.sat&&n.to.includes(focus))};
+function paint3(){}
+function start3(){if(G){size3();return}try{init3()}catch(e){fail3(e&&e.message||'onbekende fout')}}
+function fail3(m){view='2d';views();draw();const e=document.getElementById('err3');e.textContent='3D-weergave niet beschikbaar ('+m+'). Je ziet de proceskaart.';e.hidden=false}
+function size3(){if(!G)return;const f=document.getElementById('fig'),d=devicePixelRatio||1;G.W=f.clientWidth;G.H=f.clientHeight;G.cv.width=G.W*d;G.cv.height=G.H*d;G.cv.style.width=G.W+'px';G.cv.style.height=G.H+'px';G.ctx.setTransform(d,0,0,d,0,0)}
+function init3(){
+  const host=document.getElementById('g3');host.innerHTML='';const cv=document.createElement('canvas');cv.setAttribute('aria-label','3D-graaf van alle onderdelen');cv.tabIndex=0;host.appendChild(cv);
+  const ctx=cv.getContext('2d');if(!ctx)throw new Error('canvas niet beschikbaar');
+  const all=N.concat(SAT),idx={};
+  const P=all.map((n,i)=>{idx[n.id]=i;const a=i*2.399,z=1-2*(i+.5)/all.length,r=Math.sqrt(1-z*z)*160;return{id:n.id,x:Math.cos(a)*r,y:z*160,z:Math.sin(a)*r,vx:0,vy:0,vz:0}});
+  const L=E.map(([a,b])=>({a:idx[a],b:idx[b],sat:0})).concat(SAT.flatMap(s=>s.to.map(t=>({a:idx[t],b:idx[s.id],sat:1}))));
+  // krachtsimulatie vooraf
+  for(let it=0;it<420;it++){
+    const k=1-it/420;
+    for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const p=P[i],q=P[j];let dx=p.x-q.x,dy=p.y-q.y,dz=p.z-q.z,d2=dx*dx+dy*dy+dz*dz+.01;
+      const si=BYID[p.id].sat&&BYID[p.id].kind!=='app',sj=BYID[q.id].sat&&BYID[q.id].kind!=='app',s=(si&&sj?900:si||sj?4000:45000)/d2;const d=Math.sqrt(d2);dx/=d;dy/=d;dz/=d;p.vx+=dx*s;p.vy+=dy*s;p.vz+=dz*s;q.vx-=dx*s;q.vy-=dy*s;q.vz-=dz*s;}
+    L.forEach(l=>{const p=P[l.a],q=P[l.b];const dx=q.x-p.x,dy=q.y-p.y,dz=q.z-p.z,d=Math.hypot(dx,dy,dz)||1,rest=l.sat?40:110,f=(d-rest)*.014;
+      p.vx+=dx/d*f;p.vy+=dy/d*f;p.vz+=dz/d*f;q.vx-=dx/d*f;q.vy-=dy/d*f;q.vz-=dz/d*f;});
+    P.forEach(p=>{const n=BYID[p.id],tc=(n.to||[]).map(t=>BYID[t].c).filter(v=>v!=null),c=!n.sat?n.c:n.kind==='app'?(tc.reduce((a,b)=>a+b,0)/tc.length):Math.max(...tc)+.6;p.vx+=((c-2.7)*95-p.x)*.03;p.vy-=p.y*.004;p.vz-=p.z*.004;p.x+=p.vx*k;p.y+=p.vy*k;p.z+=p.vz*k;p.vx*=.6;p.vy*=.6;p.vz*=.6;});
+  }
+  const R=Math.max(...P.map(p=>Math.hypot(p.x,p.y,p.z)));
+  G={cv,ctx,P,L,R,showFlows:true,ay:.35,ax:-.2,zoom:1,drag:null,hover:null,auto:true,t:0,proj:[]};
+  size3();
+  cv.addEventListener('pointerdown',e=>{G.drag={x:e.clientX,y:e.clientY,ax:G.ax,ay:G.ay,moved:0};G.auto=false;cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();if(G.drag){const dx=e.clientX-G.drag.x,dy=e.clientY-G.drag.y;G.drag.moved=Math.max(G.drag.moved,Math.abs(dx)+Math.abs(dy));G.ay=G.drag.ay+dx*.008;G.ax=Math.max(-1.4,Math.min(1.4,G.drag.ax+dy*.008));}else G.hover=hit(e.clientX-r.left,e.clientY-r.top)});
+  cv.addEventListener('pointerup',e=>{const r=cv.getBoundingClientRect();if(G.drag&&G.drag.moved<5){const h=hit(e.clientX-r.left,e.clientY-r.top);if(h)pick(h)}G.drag=null});
+  cv.addEventListener('wheel',e=>{e.preventDefault();G.zoom=Math.max(.5,Math.min(3,G.zoom*(e.deltaY<0?1.1:.9)))},{passive:false});
+  cv.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')G.ay-=.15;if(e.key==='ArrowRight')G.ay+=.15;if(e.key==='ArrowUp')G.ax-=.15;if(e.key==='ArrowDown')G.ax+=.15;if(e.key==='+')G.zoom*=1.1;if(e.key==='-')G.zoom/=1.1;G.auto=false});
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce)G.auto=false;
+  const frame=()=>{if(view==='3d')render3(reduce);requestAnimationFrame(frame)};frame();
+}
+function hit(x,y){let best=null,bd=1e9;G.proj.forEach(q=>{const d=Math.hypot(q.sx-x,q.sy-y);if(d<Math.max(10,q.r+6)&&d<bd){bd=d;best=q.id}});return best}
+function render3(reduce){
+  const {ctx,P,L,W,H}=G;if(!W)return;
+  if(G.auto)G.ay+=.0025;if(!reduce)G.t+=.012;
+  const C={live:css('--live'),klaar:css('--klaar'),uit:css('--uit'),fout:css('--fout')},ink=css('--ink'),mute=css('--mute'),line=css('--line'),bg=css('--panel');
+  const sc=Math.min(W/(G.R*2.4),H/(G.R*2.4))*G.zoom,cy=Math.cos(G.ay),sy=Math.sin(G.ay),cx=Math.cos(G.ax),sx=Math.sin(G.ax),D=G.R*3.2;
+  const pr=P.map(p=>{const x1=p.x*cy-p.z*sy,z1=p.x*sy+p.z*cy,y2=p.y*cx-z1*sx,z2=p.y*sx+z1*cx;const f=D/(D+z2);
+    const n=BYID[p.id];const base=p.id==='db'?16:n.lab?11:n.kind==='app'?10:n.kind==='flow'?5:n.sat?4:7;return{id:p.id,sx:W/2+x1*sc*f,sy:H/2+y2*sc*f,z:z2,f,r:base*f*Math.sqrt(G.zoom)}});
+  G.proj=pr;
+  ctx.clearRect(0,0,W,H);
+  const zmin=-G.R,zmax=G.R,depth=z=>.35+.65*(1-(z-zmin)/(zmax-zmin));
+  // lijnen
+  L.forEach(l=>{const a=pr[l.a],b=pr[l.b],ia=a.id,ib=b.id;const foc=inFocus(ia)&&inFocus(ib);const live=!l.sat&&st(ia)==='live'&&st(ib)==='live';
+    ctx.globalAlpha=(foc?1:.15)*depth((a.z+b.z)/2)*(l.sat?.45:.8);ctx.strokeStyle=live&&foc?C.live:mute;ctx.lineWidth=l.sat?.6:1.1;
+    ctx.beginPath();ctx.moveTo(a.sx,a.sy);ctx.lineTo(b.sx,b.sy);ctx.stroke();
+    if(live&&foc&&!reduce){for(let k=0;k<2;k++){const u=(G.t+k*.5+l.a*.13)%1;ctx.globalAlpha=depth((a.z+b.z)/2);ctx.fillStyle=C.live;ctx.beginPath();ctx.arc(a.sx+(b.sx-a.sx)*u,a.sy+(b.sy-a.sy)*u,1.8*Math.max(a.f,.6),0,7);ctx.fill();}}});
+  // knopen, ver naar dichtbij
+  const labs=[];
+  [...pr].sort((a,b)=>b.z-a.z).forEach(q=>{const n=BYID[q.id],foc=inFocus(q.id),c=C[st(q.id)]||C.uit,dp=depth(q.z);
+    ctx.globalAlpha=(foc?1:.15)*dp;
+    ctx.fillStyle=c;ctx.globalAlpha*=.18;ctx.beginPath();ctx.arc(q.sx,q.sy,q.r*2,0,7);ctx.fill();
+    ctx.globalAlpha=(foc?1:.15)*dp;
+    if(n.kind==='app'){const r=q.r;ctx.fillStyle=bg;ctx.strokeStyle=c;ctx.lineWidth=sel===q.id?3:2;ctx.beginPath();ctx.roundRect?ctx.roundRect(q.sx-r,q.sy-r,2*r,2*r,3):ctx.rect(q.sx-r,q.sy-r,2*r,2*r);ctx.fill();ctx.stroke();ctx.fillStyle=c;ctx.fillRect(q.sx-r*.4,q.sy-r*.4,r*.8,r*.8);}
+    else if(n.kind==='flow'){const r=q.r*1.3;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(q.sx,q.sy-r);ctx.lineTo(q.sx+r,q.sy);ctx.lineTo(q.sx,q.sy+r);ctx.lineTo(q.sx-r,q.sy);ctx.closePath();ctx.fill();if(sel===q.id){ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.stroke();}}
+    else{ctx.fillStyle=n.sat?c:bg;ctx.beginPath();ctx.arc(q.sx,q.sy,q.r,0,7);ctx.fill();}
+    if(n.kind){}else if(!n.sat){ctx.strokeStyle=c;ctx.lineWidth=sel===q.id?3:1.6;ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(q.sx,q.sy,q.r*.45,0,7);ctx.fill();}
+    else if(sel===q.id){ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.stroke();}
+    const showLab=!n.sat||n.kind==='app'||(n.kind==='flow'&&G.showFlows)||G.hover===q.id||sel===q.id;
+    if(showLab&&foc)labs.push({q,n,dp,pri:(sel===q.id||G.hover===q.id)?0:q.id==='db'||n.lab?1:n.kind==='app'?2:!n.sat?3:4});
+  });
+  // labels met botsingscheck: belangrijk en dichtbij eerst
+  const placed=[];labs.sort((a,b)=>a.pri-b.pri||a.q.z-b.q.z);ctx.textAlign='center';
+  labs.forEach(({q,n,dp,pri})=>{const fs=n.kind==='app'?13:n.kind==='flow'?11:n.sat?11:(n.lab||q.id==='db'?14:12.5);
+    ctx.font=(n.kind==='app'?'700 ':n.sat?'500 ':'600 ')+fs+'px "Instrument Sans",sans-serif';
+    const lt=tx(n.t),w=ctx.measureText(lt).width,x=q.sx-w/2,y=q.sy+q.r+3,r={x,y,w,h:fs+3};
+    if(pri>0&&placed.some(o=>r.x<o.x+o.w+4&&r.x+r.w+4>o.x&&r.y<o.y+o.h&&r.y+r.h>o.y))return;placed.push(r);
+    ctx.globalAlpha=Math.min(1,dp+.2);ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(lt,q.sx,y+fs);ctx.fillStyle=n.sat&&n.kind!=='app'?mute:ink;ctx.fillText(lt,q.sx,y+fs);});
+  ctx.globalAlpha=1;
+  G.cv.style.cursor=G.hover?'pointer':(G.drag?'grabbing':'grab');
+}
+new ResizeObserver(size3).observe(document.getElementById('fig'));
+function render(){
+  const k=S.kpi||{};
+  const out=(k.in_mail??0)+(k.in_linkedin??0),pct=(a,b)=>a&&b?Math.round(a/b*1000)/10+'%':'';
+  const F=[['Bedrijven in beeld',k.bedrijven,'var(--klaar)','ICP-match'],['Beslissers gevonden',k.beslissers,'var(--klaar)',pct(k.beslissers,k.bedrijven)+' van bedrijven'],['In outreach',k.bedrijven!=null?out:null,'var(--live)','mail + LinkedIn'],['Warm of in gesprek',k.warm,'var(--conv)','reactie of lopend'],['Klant',k.klanten,'var(--or)','via CRM']];
+  document.getElementById('funnel').innerHTML=F.map(([t,v,c,e])=>`<div class="fs"><i style="background:${c}"></i><b>${fmt(v)}</b><span>${esc(t)}</span><em>${esc(e)}</em></div>`).join('');
+  const V=S.velocity;
+  if(V&&V.dagen){const st5=[['Bedrijven','bedrijven','var(--klaar)'],['Beslissers','beslissers','var(--klaar)'],['In outreach','outreach','var(--live)'],['Warm','warm','var(--conv)'],['Klant','klant','var(--or)']];
+    const lt=V.doorloop||{};const ltxt=['bedrijf_beslisser','beslisser_outreach','outreach_warm','warm_klant',null];
+    const dl=V.dagen.map(d=>new Date(d.dag).toLocaleDateString('nl-NL',{weekday:'short'}).slice(0,2));
+    document.getElementById('vel').innerHTML=`<div class="velhead"><h2>Velocity per funnelstap</h2><p>${esc(V.kop||'')}</p></div><div class="stroom" aria-label="Bewegende stroom door de funnel: aantal stippen is instroom per dag, snelheid is doorlooptijd"><canvas id="stroomcv"></canvas></div><div class="vrow">`+
+     st5.map(([t,k,c],i)=>{const vals=V.dagen.map(d=>d[k]||0),mx=Math.max(1,...vals),som=vals.reduce((a,b)=>a+b,0),vand=vals[vals.length-1];
+       const l=ltxt[i]&&lt[ltxt[i]];
+       return `<div class="vc"><div class="t">${esc(t)}</div><div class="n">+${fmt(som)}</div><div class="s">laatste 7 dagen · vandaag +${fmt(vand)}</div>
+       <div class="bars" aria-label="${esc(t)} per dag">${vals.map(v=>`<div style="height:${Math.round(v/mx*100)}%;background:${c};opacity:${v?1:.25}" title="${fmt(v)}"></div>`).join('')}</div>
+       <div class="days">${dl.map(x=>`<span>${esc(x)}</span>`).join('')}</div>
+       ${ltxt[i]?`<div class="lt">→ volgende stap <b>${l?esc(l):'nog geen meting'}</b></div>`:''}</div>`}).join('')+`</div>`+
+     (V.capaciteit?`<div class="cap"><div><b>${fmt(V.capaciteit.nu)}</b> <span>contacten per werkdag in outreach, nu</span></div><div><b>${fmt(V.capaciteit.vol)}</b> <span>per werkdag bij volle oploop (${esc(V.capaciteit.wanneer||'')})</span></div><span>${esc(V.capaciteit.uitleg||'')}</span></div>`:'');}
+  if(V&&V.dagen)stroom(V);
+  groei();kosten();
+  countUp();
+  const all=N.concat(SAT).filter(n=>!n.lab),cnt=s=>all.filter(n=>st(n.id)===s).length,fl=FLOWS.filter(f=>st(f.id)==='live').length;
+  document.getElementById('kpis').innerHTML=[[cnt('live'),'Onderdelen live'],[cnt('klaar'),'Klaar om aan te zetten'],[cnt('uit'),'Wacht op koppeling'],[fl+' / '+FLOWS.length,'Flows live'],[APPS.length,'Applicaties'],[fmt(k.contacten),'Contacten in de database']]
+   .map(([v,t])=>`<div class="kpi"><b>${typeof v==='number'?fmt(v):esc(v)}</b><span>${t}</span></div>`).join('');
+  document.getElementById('titel').innerHTML=ANON?'Zo draait <em>uw</em> commerciële machine':'Wat er voor <em>TFI</em> draait';
+  document.getElementById('sub').textContent=ANON?'B2B Groeimachine · klantomgeving':'B2B Groeimachine · TFI Group';
+  document.getElementById('stand').textContent=S.bijgewerkt?`Stand van ${S.bijgewerkt}. Cijfers komen uit de centrale database en de verzendplatformen.`:'Nog geen stand geladen.';
+  if(S.lead)document.getElementById('lead').textContent=tx(S.lead);
+  const L=S.labels||{};
+  document.querySelector('#labels tbody').innerHTML=['dux','grow','mrmaas','salunova'].map(c=>{const l=L[c]||{};return `<tr><td>${esc(BYID[c].t)}</td><td class="n">${fmt(l.prospects)}</td><td class="n">${fmt(l.beslissers)}</td><td class="n">${fmt(l.mail)}</td><td class="n">${fmt(l.linkedin)}</td><td class="n">${fmt(l.gesprek)}</td></tr>`}).join('');
+  const pill=id=>`<span class="pill"><i class="dot" style="background:${col(st(id))}"></i>${esc(stLabel(st(id)))}</span>`;
+  document.querySelector('#flows tbody').innerHTML=FLOWS.map(f=>`<tr><td><b>${esc(f.t)}</b></td><td>${esc(f.d)}</td><td>${esc(f.waarom)}</td><td style="white-space:nowrap">${esc(f.ritme)}</td><td>${pill(f.id)}</td></tr>`).join('');
+  document.querySelector('#apps tbody').innerHTML=APPS.map(a=>`<tr><td><b>${esc(a.t)}</b></td><td>${esc(a.d)}</td><td>${esc(a.waarom)}</td><td>${pill(a.id)}</td></tr>`).join('');
+  filters();views();draw();side();paint3();if(view==='3d'&&TAB==='kaart')start3();
+}
+document.getElementById('b-tools').addEventListener('click',e=>{TOOLS=!TOOLS;e.currentTarget.setAttribute('aria-pressed',TOOLS);render()});
+document.getElementById('b-anon').addEventListener('click',e=>{ANON=!ANON;e.currentTarget.setAttribute('aria-pressed',ANON);render()});
+document.getElementById('b-pres').addEventListener('click',e=>{const on=document.body.classList.toggle('present');e.currentTarget.textContent=on?'Stop presenteren':'Presenteren';
+  try{if(on&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});else if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(_){}
+  setTimeout(()=>{size3();draw()},250)});
+
+// ---------- Groeiplan: van doel naar kanaal ----------
+const GP={
+ rows:[['plan','Groeiplan'],['label','Labels'],['prod','Producten'],['tp','Touchpoints'],['kan','Kanalen']],
+ nodes:[
+  {id:'g',r:'plan',t:'Groeiplan TFI',s:'vier labels, één machine'},
+  {id:'L-dux',r:'label',t:'Dux',lab:'dux',up:['g']},{id:'L-grow',r:'label',t:'Grow',lab:'grow',up:['g']},{id:'L-mrmaas',r:'label',t:'Mr. Maas',lab:'mrmaas',up:['g']},{id:'L-salunova',r:'label',t:'Salunova',lab:'salunova',up:['g'],st:'klaar'},
+  {id:'P1',r:'prod',t:'Company brain',s:'haven, logistiek, productie · Scott',up:['L-dux']},
+  {id:'P2',r:'prod',t:'Company brain',s:'finance, directie, bouw · Damon',up:['L-dux']},
+  {id:'P3',r:'prod',t:'Detachering finance',s:'finance managers',up:['L-grow']},
+  {id:'P4',r:'prod',t:'Procesinrichting',s:'CFO en financieel directeur',up:['L-grow']},
+  {id:'P5',r:'prod',t:'Mobiliteitsbeheer',s:'facility en HR, 100–400 voertuigen',up:['L-mrmaas']},
+  {id:'P6',r:'prod',t:'Digitale marketing pharma',s:'concept, wacht op afbakening',up:['L-salunova'],st:'klaar'},
+  {id:'T1',r:'tp',t:'Mail 1',s:'A/B · pijn of kans',up:['P1','P2','P3','P4','P5']},
+  {id:'T2',r:'tp',t:'Mail 2',s:'andere hoek · onderzoek',up:['P1','P2','P3','P4','P5']},
+  {id:'T3',r:'tp',t:'Mail 3',s:'concreet voorstel',up:['P1','P2','P3','P4','P5']},
+  {id:'T4',r:'tp',t:'LinkedIn-connectie',s:'verzoek + bedankje',up:['P1','P2','P3','P4','P5','P6'],st:'klaar'},
+  {id:'T5',r:'tp',t:'Laag 2',s:'andere invalshoek, na 30 dagen',up:['P1','P2','P3','P4','P5'],st:'klaar'},
+  {id:'T6',r:'tp',t:'Warm opvolgen',s:'bellen na klik of reply',up:['P1','P2','P3','P4','P5','P6'],st:'uit'},
+  {id:'T7',r:'tp',t:'Websitebezoek',s:'bezoeker herkennen',up:['P1','P2','P3','P4','P5','P6'],st:'niet'},
+  {id:'T8',r:'tp',t:'Content en events',s:'nurture voor later',up:['P1','P2','P3','P4','P5','P6'],st:'niet'},
+  {id:'K1',r:'kan',t:'E-mail',s:'8 inboxen',up:['T1','T2','T3','T5']},
+  {id:'K2',r:'kan',t:'LinkedIn',s:'4 campagnes',up:['T4'],st:'klaar'},
+  {id:'K3',r:'kan',t:'Telefoon',s:'via CRM',up:['T6'],st:'uit'},
+  {id:'K4',r:'kan',t:'Website',s:'4 sites',up:['T7'],st:'niet'},
+  {id:'K5',r:'kan',t:'Content en events',s:'',up:['T8'],st:'niet'}
+ ],
+ factoren:[
+  {t:'ICP-fit',s:'score per label, beste ICP wint',b:'ja',on:['L-dux','L-grow','L-mrmaas','L-salunova']},
+  {t:'Juiste beslisser',s:'directie en CFO eerst',b:'ja',on:['P1','P2','P3','P4','P5']},
+  {t:'Boodschap per spoor',s:'A/B per product en sector',b:'ja',on:['T1','T2','T3']},
+  {t:'Multichannel',s:'mail en LinkedIn op hetzelfde contact',b:'deels',on:['T4','K2','K1']},
+  {t:'Afleverbaarheid',s:'warmup, aparte domeinen, rustige oploop',b:'ja',on:['K1']},
+  {t:'Koopsignalen',s:'vacatures, groei, wisselingen',b:'nee',on:['T1','L-dux','L-grow','L-mrmaas']},
+  {t:'Snelle opvolging',s:'warm binnen 1 werkdag gebeld',b:'nee',on:['T6','K3']},
+  {t:'Cross-sell',s:'klant bij label A, kans bij B',b:'nee',on:['L-dux','L-grow','L-mrmaas','L-salunova']}
+ ]};
+function groei(){const el=document.getElementById('groei');if(!el)return;const L=S.labels||{};
+  const used=l=>{const x=L[l]||{};return (x.mail||0)+(x.linkedin||0)},pros=l=>(L[l]||{}).prospects||0;
+  const tp=['dux','grow','mrmaas','salunova'].reduce((a,l)=>a+pros(l),0),tu=['dux','grow','mrmaas','salunova'].reduce((a,l)=>a+used(l),0);
+  const pct=(u,t)=>t?Math.min(100,u/t*100):0,f1=v=>v.toLocaleString('nl-NL',{maximumFractionDigits:1});
+  const nst=n=>n.st||'live',live=r=>GP.nodes.filter(n=>n.r===r),kanL=live('kan').filter(n=>nst(n)==='live').length,tpL=live('tp').filter(n=>nst(n)==='live').length;
+  const meta=n=>{if(n.id==='g')return `<small>${fmt(tu)} van ${fmt(tp)} bedrijven benaderd</small><div class="bar"><i style="width:${pct(tu,tp)}%"></i></div>`;
+    if(n.lab){const u=used(n.lab),t=pros(n.lab);return `<small>${f1(pct(u,t))}% benut · ${fmt(t)} in markt</small><div class="bar"><i style="width:${Math.max(2,pct(u,t))}%"></i></div>`}
+    return n.s?`<small>${esc(n.s)}</small>`:''};
+  const stc=n=>({live:'var(--live)',klaar:'var(--klaar)',uit:'var(--uit)',niet:'var(--line)'}[nst(n)]);
+  el.innerHTML=`<div class="velhead"><h2>Groeiplan: van doel naar kanaal</h2><p>Beweeg over een element of factor om de relaties te zien.</p></div>
+   <div class="gk"><div><b>${f1(100-pct(tu,tp))}%</b><span>van de markt nog niet benaderd</span></div><div><b>${kanL} / ${live('kan').length}</b><span>kanalen live</span></div><div><b>${tpL} / ${live('tp').length}</b><span>touchpoints live</span></div><div><b>${GP.factoren.filter(f=>f.b==='nee').length} / ${GP.factoren.length}</b><span>groeifactoren nog niet benut</span></div></div>
+   <div class="gwrap"><div class="tree" id="tree"><svg id="treesvg" aria-hidden="true"></svg>${GP.rows.map(([r,t])=>`<div class="trow"><span class="tlab">${t}</span>${GP.nodes.filter(n=>n.r===r).map(n=>`<div class="tn${nst(n)==='niet'?' niet':''}" tabindex="0" data-g="${n.id}" style="border-top:3px solid ${stc(n)}"><b>${esc(n.t)}</b>${meta(n)}</div>`).join('')}</div>`).join('')}</div>
+   <div class="fac"><h3>Factoren die de uitkomst sturen</h3>${GP.factoren.map((f,i)=>`<div class="fc" tabindex="0" data-f="${i}"><div><b>${esc(f.t)}</b><small>${esc(f.s)}</small></div><span class="tag ${f.b}">${{ja:'benut',deels:'deels',nee:'niet benut'}[f.b]}</span></div>`).join('')}</div></div>
+   <div class="velhead"><h2>Suggestiebord: optimalisaties</h2><p>Gesorteerd op impact en moeite.</p></div>
+   <div class="sug">${(S.suggesties||[]).map(s=>`<div class="sc" style="border-left-color:${s.impact==='hoog'?'var(--or)':s.impact==='midden'?'var(--conv)':'var(--line)'}"><h4>${esc(s.t)}</h4><p>${esc(s.d)}</p><div class="meta"><span class="tag">impact ${esc(s.impact)}</span><span class="tag">moeite ${esc(s.moeite)}</span>${s.effect?`<span class="tag ja">${esc(s.effect)}</span>`:''}${s.status?`<span class="tag">${esc(s.status)}</span>`:''}</div></div>`).join('')||'<p class="note">Nog geen suggesties geladen.</p>'}</div>`;
+  requestAnimationFrame(lines);}
+const kids=id=>GP.nodes.filter(n=>(n.up||[]).includes(id)).map(n=>n.id);
+function rel(id){const s=new Set([id]);const up=x=>{const n=GP.nodes.find(m=>m.id===x);(n&&n.up||[]).forEach(u=>{if(!s.has(u)){s.add(u);up(u)}})};const dn=x=>kids(x).forEach(k=>{if(!s.has(k)){s.add(k);dn(k)}});up(id);dn(id);return s}
+let GON=null;
+function lines(){const t=document.getElementById('tree'),svg=document.getElementById('treesvg');if(!t||!svg)return;const tb=t.getBoundingClientRect();const pos={};
+  t.querySelectorAll('.tn').forEach(e=>{const b=e.getBoundingClientRect();pos[e.dataset.g]={x:b.left-tb.left+b.width/2,t:b.top-tb.top,b:b.bottom-tb.top}});
+  const ln=css('--line'),or=css('--or');let s='';
+  GP.nodes.forEach(n=>(n.up||[]).forEach(u=>{const a=pos[u],c=pos[n.id];if(!a||!c)return;const on=GON&&GON.has(u)&&GON.has(n.id);const my=(a.b+c.t)/2;
+    s+=`<path d="M${a.x},${a.b} C${a.x},${my} ${c.x},${my} ${c.x},${c.t}" fill="none" stroke="${on?or:ln}" stroke-width="${on?2:1.2}" opacity="${GON&&!on?.25:1}" ${n.st==='niet'?'stroke-dasharray="4 4"':''}/>`}));
+  svg.innerHTML=s;}
+function hl(set){GON=set;document.querySelectorAll('#tree .tn').forEach(e=>{e.classList.toggle('dim',!!set&&!set.has(e.dataset.g));e.classList.toggle('on',!!set&&set.has(e.dataset.g))});lines();}
+document.addEventListener('mouseover',e=>{const n=e.target.closest&&e.target.closest('#tree .tn');const f=e.target.closest&&e.target.closest('.fc');
+  if(n)hl(rel(n.dataset.g));else if(f){const F=GP.factoren[+f.dataset.f];const s=new Set();F.on.forEach(i=>rel(i).forEach(x=>s.add(x)));hl(new Set(F.on));}});
+document.addEventListener('focusin',e=>{const n=e.target.closest&&e.target.closest('#tree .tn');const f=e.target.closest&&e.target.closest('.fc');if(n)hl(rel(n.dataset.g));else if(f)hl(new Set(GP.factoren[+f.dataset.f].on));});
+document.addEventListener('mouseout',e=>{if(e.target.closest&&(e.target.closest('#tree')||e.target.closest('.fac'))&&!(e.relatedTarget&&e.relatedTarget.closest&&(e.relatedTarget.closest('#tree .tn')||e.relatedTarget.closest('.fc'))))hl(null)});
+new ResizeObserver(()=>lines()).observe(document.body);
+
+let KO=null,DBH=null;
+const eur=v=>v==null||isNaN(v)?'—':'€ '+(v>=100?Math.round(v).toLocaleString('nl-NL'):v.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}));
+function kosten(){const K=KO||S.kosten;const el=document.getElementById('kosten');if(!K||!el)return;KO=K;const wasOpen=!!(el.querySelector('.kdet')||{}).open;
+  const regels=(K.regels||[]).slice(),mens=+K.mensen||0,R=K.ratios||{},wd=K.werkdagen||21;
+  const items=regels.map(r=>{const a=BYID[r.id];return {id:r.id,naam:a?a.t:r.naam,s:a?st(r.id):(r.status||'live'),v:+r.bedrag||0,w:r.waarde||(a&&a.waarom)||'',t:r.toelichting||'',sch:!!r.schatting}});
+  if(mens)items.push({id:'mens',naam:K.mens_label||'Beheer en optimalisatie',s:'live',v:mens,w:K.mens_waarde||'Monitoren, bijsturen, copy en A/B-tests.',t:K.mens_toelichting||'',sch:true});
+  const tot=items.reduce((x,i)=>x+i.v,0),cap=(S.velocity&&S.velocity.capaciteit)||{},nuM=(cap.nu||0)*wd,volM=(cap.vol||0)*wd;
+  const p=k=>(+R[k]||0)/100,steps=[['Lead in outreach',1],['Reply',p('reply')],['Positieve reply',p('reply')*p('pos')],['Meeting',p('reply')*p('pos')*p('meet')],['Opportunity',p('reply')*p('pos')*p('meet')*p('opp')],['Klant (CAC)',p('reply')*p('pos')*p('meet')*p('opp')*p('win')]];
+  const per=(m,f)=>m&&f?tot/(m*f):null;
+  // donut
+  const PAL=['var(--or)','var(--live)','var(--klaar)','var(--conv)','hsl(200 70% 60%)','hsl(340 70% 65%)','hsl(90 50% 55%)','var(--mute)','hsl(15 60% 50%)','hsl(260 30% 60%)','hsl(180 30% 45%)'];
+  const pos=items.filter(i=>i.v>0).sort((x,y)=>y.v-x.v);let ang=-Math.PI/2;const R1=92,R0=62,cx=110,cy=110;
+  const arcs=pos.map((i,k)=>{const fr=i.v/tot,a0=ang,a1=ang+fr*Math.PI*2;ang=a1;const lg=a1-a0>Math.PI?1:0,P=(r,a)=>`${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`;
+    const d=fr>=.999?`M${cx},${cy-R1} A${R1},${R1} 0 1 1 ${cx-.01},${cy-R1} L${cx-.01},${cy-R0} A${R0},${R0} 0 1 0 ${cx},${cy-R0}Z`:`M${P(R1,a0)} A${R1},${R1} 0 ${lg} 1 ${P(R1,a1)} L${P(R0,a1)} A${R0},${R0} 0 ${lg} 0 ${P(R0,a0)}Z`;
+    i.c=PAL[k%PAL.length];return `<path d="${d}" fill="${i.c}" stroke="var(--panel)" stroke-width="2"><title>${esc(i.naam)}: ${eur(i.v)}</title></path>`}).join('');
+  const mx=Math.max(...pos.map(i=>i.v),1);
+  const cacV=per(volM,steps[5][1]),cacN=per(nuM,steps[5][1]);
+  const lad=steps.map(([t,f])=>({t,vn:per(nuM,f),vv:per(volM,f)}));const lmax=Math.log10(Math.max(...lad.map(x=>x.vn||0),10)),lmin=Math.log10(Math.max(.01,Math.min(...lad.map(x=>x.vv||1))));
+  const lw=v=>v?Math.max(4,(Math.log10(v)-lmin)/(lmax-lmin||1)*100):0;
+  el.innerHTML=`<div class="khead">
+     <div class="kbig"><span>Totaal per maand</span><b>${eur(tot)}</b><em>${items.filter(i=>i.sch).length?'incl. schattingen':''}</em></div>
+     <div class="kbig"><span>Kosten per lead</span><b>${eur(per(nuM,1))}</b><em>nu · ${eur(per(volM,1))} bij volle oploop</em></div>
+     <div class="kbig hl"><span>CAC (plan)</span><b>${eur(cacV)}</b><em>bij volle oploop · ${eur(cacN)} bij huidig tempo</em></div>
+     <div class="kbig"><span>CAC werkelijk</span><b>${K.klanten_machine?eur(tot/K.klanten_machine):'—'}</b><em>${K.klanten_machine?fmt(K.klanten_machine)+' klanten via de machine':'nog geen klant via de machine'}</em></div></div>
+   <div class="kvis">
+    <div class="kcard"><h3>Waar het geld naartoe gaat</h3><div class="donut"><svg viewBox="0 0 220 220" role="img" aria-label="Kosten per onderdeel">${arcs}<text x="110" y="104" text-anchor="middle" class="dt1">${eur(tot)}</text><text x="110" y="126" text-anchor="middle" class="dt2">per maand</text></svg>
+     <div class="dl">${items.sort((x,y)=>y.v-x.v).map(i=>`<div class="dr" tabindex="0"><i style="background:${i.c||'var(--line)'}"></i><div class="dn"><b>${esc(i.naam)}</b><small><span class="dot" style="background:${col(i.s)}"></span>${esc(stLabel(i.s))}${i.sch?' · schatting':''}</small><small class="dw">${esc(i.w)}</small></div><div class="dv"><b>${i.v?eur(i.v):'€ 0'}</b><span class="mb"><span style="width:${i.v/mx*100}%;background:${i.c||'var(--line)'}"></span></span></div></div>`).join('')}</div></div></div>
+    <div class="kcard"><h3>Van euro naar klant</h3><p class="note" style="margin:0 0 12px">Wat elke stap in de funnel kost, nu en bij volle oploop. Logaritmische schaal.</p>
+     ${lad.map((x,k)=>`<div class="lr${k===5?' cac':''}"><span class="lt2">${esc(x.t)}</span><div class="lb"><span class="ln" style="width:${lw(x.vn)}%"></span><span class="lv" style="width:${lw(x.vv)}%"></span></div><span class="lvv"><b>${eur(x.vv)}</b><small>nu ${eur(x.vn)}</small></span></div>`).join('')}
+     <div class="lkey"><span><i style="background:var(--line)"></i>huidig tempo (${fmt(nuM)} leads per maand)</span><span><i style="background:var(--or)"></i>volle oploop (${fmt(volM)})</span></div></div>
+   </div>
+   <details class="kdet"><summary>Aannames en bedragen aanpassen</summary>
+   <div class="kgrid"><div class="scroll"><table class="kt"><thead><tr><th>Onderdeel</th><th>Toelichting</th><th style="text-align:right">€ / maand</th></tr></thead><tbody>${regels.map(r=>{const a=BYID[r.id];return `<tr><td><b>${esc(a?a.t:r.naam)}</b></td><td>${esc(r.toelichting||'')}${r.schatting?' · schatting':''}</td><td class="n"><input type="number" step="any" min="0" data-id="${esc(r.id)}" value="${+r.bedrag||0}" aria-label="Kosten ${esc(a?a.t:r.naam)}"></td></tr>`}).join('')}
+    <tr><td><b>${esc(K.mens_label||'Beheer en optimalisatie')}</b></td><td>${esc(K.mens_toelichting||'')} · schatting</td><td class="n"><input type="number" step="any" min="0" data-mens="1" value="${mens}" aria-label="Beheer per maand"></td></tr></tbody></table></div>
+   <div><div class="rat">${[['reply','Reply %'],['pos','Positief % van replies'],['meet','Meeting % van positief'],['opp','Opportunity % van meeting'],['win','Klant % van opportunity'],['wd','Werkdagen per maand']].map(([k,t])=>`<label>${t}<input type="number" step="any" min="0" data-r="${k}" value="${k==='wd'?wd:(+R[k]||0)}"></label>`).join('')}</div>
+   <p class="note">Lead = beslisser die de mail- of LinkedIn-reeks in gaat. Profielen zoeken kost niets; verrijken kost 1 credit per persoon en valt binnen de 4.000 credits per maand van de licentie. Plan-ratio's zijn standaard B2B-ratio's voor koude outbound; de werkelijke CAC verschijnt zodra de eerste klant via de machine binnenkomt. Dollarbedragen omgerekend tegen circa 1,12.</p></div></div></details>`;
+  if(wasOpen)el.querySelector('.kdet').open=true;
+}
+document.addEventListener('change',async e=>{const t=e.target;if(!t.closest||!t.closest('#kosten')||!KO)return;const v=parseFloat(t.value)||0;
+  if(t.dataset.id){const r=KO.regels.find(x=>x.id===t.dataset.id);if(r)r.bedrag=v}else if(t.dataset.mens)KO.mensen=v;else if(t.dataset.r){if(t.dataset.r==='wd')KO.werkdagen=v;else{KO.ratios=KO.ratios||{};KO.ratios[t.dataset.r]=v}}
+  kosten();try{if(DBH)await DBH.doc('kaart/kosten').set(KO)}catch(_){}});
+let STR=0;
+function stroom(V){const cv=document.getElementById('stroomcv');if(!cv)return;const tok=++STR,ctx=cv.getContext('2d');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const keys=['bedrijven','beslissers','outreach','warm','klant'],cols=['--klaar','--klaar','--live','--conv','--or'];
+  const actief=V.dagen.filter(d=>keys.some(k=>d[k]));const perDag=k=>{const v=actief.map(d=>d[k]||0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0};
+  const uren=s=>{if(!s)return null;const m=String(s).match(/\d+/g);return m?m.map(Number).reduce((a,b)=>a+b,0)/m.length:null};
+  const lt=[uren((V.doorloop||{}).bedrijf_beslisser),uren((V.doorloop||{}).beslisser_outreach),uren((V.doorloop||{}).outreach_warm),uren((V.doorloop||{}).warm_klant)];
+  // segment i loopt van stap i naar i+1; dichtheid = instroom van stap i+1, snelheid = doorlooptijd
+  const seg=[0,1,2,3].map(i=>({rate:Math.log10(1+perDag(keys[i+1]))*1.6,dur:lt[i]?0.9+lt[i]/10:null}));
+  const inflow=Math.log10(1+perDag('bedrijven'))*1.6;
+  let P=[],last=performance.now(),acc=[0,0,0,0,0];
+  const step=t=>{if(tok!==STR||!cv.isConnected)return;const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1;
+    if(cv.width!==W*d){cv.width=W*d;cv.height=H*d}ctx.setTransform(d,0,0,d,0,0);const dt=Math.min(.05,(t-last)/1000);last=t;
+    const C=cols.map(css),line=css('--line'),mute=css('--mute'),ink=css('--ink'),bg=css('--panel');
+    const gap=10,cw=(W-4*gap)/5,xs=[0,1,2,3,4].map(i=>i*(cw+gap)+cw/2),y=H/2;
+    ctx.clearRect(0,0,W,H);
+    // spoor
+    ctx.strokeStyle=line;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(8,y);ctx.lineTo(W-8,y);ctx.stroke();
+    for(let i=0;i<4;i++){if(!seg[i].dur){ctx.setLineDash([3,7]);ctx.strokeStyle=mute;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(xs[i]+14,y);ctx.lineTo(xs[i+1]-14,y);ctx.stroke();ctx.setLineDash([])}
+      const lab=seg[i].dur?(V.doorloop[['bedrijf_beslisser','beslisser_outreach','outreach_warm','warm_klant'][i]]):'nog geen meting';
+      ctx.font='500 11px "JetBrains Mono",monospace';ctx.textAlign='center';ctx.fillStyle=mute;ctx.fillText(tx(lab),(xs[i]+xs[i+1])/2,y-18);}
+    // nieuwe stippen
+    if(!reduce){acc[4]+=inflow*dt;while(acc[4]>=1){acc[4]--;P.push({s:-1,u:0,dur:1.2,j:(Math.random()-.5)*14})}
+      for(let i=0;i<4;i++){if(!seg[i].dur){acc[i]+=.25*dt;while(acc[i]>=1){acc[i]--;P.push({s:i,u:0,dur:9,j:(Math.random()-.5)*10,wait:1})}continue}
+        acc[i]+=seg[i].rate*dt;while(acc[i]>=1){acc[i]--;P.push({s:i,u:0,dur:seg[i].dur*(.85+Math.random()*.3),j:(Math.random()-.5)*14})}}}
+    P=P.filter(p=>p.u<1);
+    P.forEach(p=>{p.u+=dt/p.dur;const x0=p.s<0?8:xs[p.s],x1=p.s<0?xs[0]:xs[p.s+1],e=p.u<.5?2*p.u*p.u:1-Math.pow(-2*p.u+2,2)/2,x=x0+(x1-x0)*e,yy=y+p.j*Math.sin(Math.PI*p.u);
+      const c=p.s<0?C[0]:C[p.s+1];ctx.globalAlpha=p.wait?.35:.9;ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,yy,p.wait?2:2.6,0,7);ctx.fill();
+      if(!p.wait&&!reduce){ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(x-(x1-x0)*.03,yy,2.2,0,7);ctx.fill()}});
+    ctx.globalAlpha=1;
+    // stappen
+    xs.forEach((x,i)=>{ctx.fillStyle=bg;ctx.strokeStyle=C[i];ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x,y,11,0,7);ctx.fill();ctx.stroke();
+      const pulse=reduce?0:(Math.sin(t/400+i)+1)/2;ctx.globalAlpha=.15+.15*pulse;ctx.fillStyle=C[i];ctx.beginPath();ctx.arc(x,y,16+4*pulse,0,7);ctx.fill();ctx.globalAlpha=1;
+      ctx.fillStyle=C[i];ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();
+      ctx.font='600 12px "Space Grotesk",sans-serif';ctx.fillStyle=ink;ctx.fillText(['Bedrijven','Beslissers','In outreach','Warm','Klant'][i],x,y+32);});
+    requestAnimationFrame(step)};
+  requestAnimationFrame(step);}
+let CU=false;
+function countUp(){if(CU)return;const els=[...document.querySelectorAll('.fs b,.vc .n,.kpi b,.cap b')].filter(e=>/\d/.test(e.textContent));if(!els.length||!S.bijgewerkt)return;CU=true;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  els.forEach(e=>{const f=e.textContent,m=f.match(/^([^\d]*)([\d.]+)(.*)$/);if(!m)return;const tgt=+m[2].replace(/\./g,'');if(!tgt||tgt<10)return;const t0=performance.now(),D=1100;
+    const tick=t=>{const k=Math.min(1,(t-t0)/D),v=Math.round(tgt*(1-Math.pow(1-k,3)));e.textContent=m[1]+v.toLocaleString('nl-NL')+m[3];if(k<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)});}
+let TAB='overzicht';
+function tab(t,push){if(!['overzicht','groei','kosten','kaart'].includes(t))t='overzicht';TAB=t;
+  document.querySelectorAll('.tp').forEach(p=>p.hidden=p.dataset.tab!==t);
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+  if(push&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(_){location.hash=t}}
+  requestAnimationFrame(()=>{if(t==='kaart'){if(view==='3d')start3();size3();draw()}if(t==='groei')lines();if(t==='kosten')kosten()});}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t,true)});
+document.querySelector('.tabs').addEventListener('keydown',e=>{const bs=[...document.querySelectorAll('.tabs button')],i=bs.indexOf(document.activeElement);if(i<0)return;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];n.focus();tab(n.dataset.t,true)}});
+addEventListener('hashchange',()=>tab(location.hash.slice(1)));
+tab(location.hash.slice(1)||'overzicht');
+render();
+(async()=>{
+  const t=setTimeout(()=>{if(!S.bijgewerkt)document.getElementById('stand').textContent='De stand kon niet geladen worden. Log in op claude.ai om de cijfers te zien.'},10000);
+  try{const db=await (window.claude&&claude.use?claude.use('db'):null);
+    if(!db){clearTimeout(t);document.getElementById('stand').textContent='Log in op claude.ai om de actuele cijfers te zien.';return;}
+    DBH=db;
+    try{const kr=db.doc('kaart/kosten');const ap=v=>{const d=v&&typeof v.data==='function'?v.data():(v&&v.data!==undefined?v.data:v);if(d&&d.regels){KO=d;kosten()}};if(kr.onSnapshot)kr.onSnapshot(ap,()=>{});else ap(await kr.get())}catch(_){}
+    const ref=db.doc('kaart/stand');
+    const apply=v=>{const d=v&&typeof v.data==='function'?v.data():(v&&v.data!==undefined?v.data:v);if(d&&typeof d==='object'){clearTimeout(t);S=Object.assign({nodes:{},kpi:{},labels:{}},d);render();}};
+    if(ref.onSnapshot)ref.onSnapshot(apply,()=>{});else apply(await ref.get());
+  }catch(e){clearTimeout(t);document.getElementById('stand').textContent='De stand kon niet geladen worden.';}
+})();
+}
+</script>
+</body>
+</html>

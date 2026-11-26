@@ -2,7 +2,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { Reveal } from "@/components/v2/Reveal";
 import { Section } from "@/components/v2/Section";
 import { SectionHeader } from "@/components/v2/SectionHeader";
-import { BreinWerking } from "./BreinWerking";
 
 /**
  * "Functies van het brein" als raster onder de werkomgeving.
@@ -159,7 +158,17 @@ export function BreinFuncties() {
         ))}
       </div>
 
-      <BreinWerking />
+      <Reveal index={0} className="mt-[18px]">
+        <div className="overflow-hidden rounded-brand border border-brand-line">
+          <iframe
+            src="/brein/werking.html"
+            title="Commerciële machine: live overzicht"
+            loading="lazy"
+            className="block w-full"
+            style={{ height: "clamp(720px, 110vh, 1400px)", border: 0 }}
+          />
+        </div>
+      </Reveal>
 
       {/* De kern van het aanbod: u verzint het, wij installeren en beheren. */}
       <Reveal index={FUNCTIES.length} className="mt-[18px]">
