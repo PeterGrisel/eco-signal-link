@@ -19,6 +19,25 @@ export const CELLS: Cell[] = [
   { id: "referral",      num: "09", title: "Mijn referralmotor",    prompt: "Hoe organiseer ik aanbevelingen, in plaats van erop te hopen?", phase: "na" },
 ];
 
+/**
+ * Optionele cijfers voor de groeiscan. Ze worden als scan_<id> in fields opgeslagen,
+ * zodat de scan per kanaal kan uitrekenen waar de motor knelt.
+ */
+export const SCAN_VELDEN: { id: string; label: string }[] = [
+  { id: "omzetdoel", label: "Omzetdoel nieuwe klanten per jaar (€)" },
+  { id: "dealwaarde", label: "Gemiddelde dealwaarde (€)" },
+  { id: "gesprek_deal_pct", label: "Gesprekken die een deal worden (%)" },
+  { id: "verkopers", label: "Aantal verkopers" },
+  { id: "gesprekken_per_verkoper", label: "Gesprekken per verkoper per maand" },
+  { id: "mailboxen", label: "Mailboxen voor outreach" },
+  { id: "linkedin_accounts", label: "LinkedIn-accounts voor outreach" },
+  { id: "bezoekers", label: "Websitebezoekers per maand" },
+  { id: "actieve_klanten", label: "Actieve klanten" },
+  { id: "mond_tot_mond", label: "Nieuwe klanten vorig jaar via mond-tot-mond" },
+  { id: "beluren", label: "Beluren per week" },
+  { id: "ads_budget", label: "Advertentiebudget per maand (€)" },
+];
+
 /** Ingevulde vakken in vaste volgorde, als leesbare regels. */
 export const ingevuldeVakken = (fields: Record<string, unknown> | null | undefined) =>
   CELLS.map((c) => ({ ...c, tekst: String(fields?.[c.id] ?? "").trim() })).filter((c) => c.tekst);

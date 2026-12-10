@@ -12,7 +12,7 @@ import { Section } from "@/components/v2/Section";
 import { SectionHeader } from "@/components/v2/SectionHeader";
 import { Button as V2Button } from "@/components/v2/Button";
 import { GROEIPLAN_STAPPEN } from "@/data/breinAanpak";
-import { CELLS, type Cell } from "@/data/groeiplan";
+import { CELLS, SCAN_VELDEN, type Cell } from "@/data/groeiplan";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,6 +76,9 @@ const GroeiplanInvullen = () => {
   const [values, setValues] = useState<Record<string, string>>(
     () => Object.fromEntries(CELLS.map((c) => [c.id, ""])),
   );
+  const [cijfers, setCijfers] = useState<Record<string, string>>(
+    () => Object.fromEntries(SCAN_VELDEN.map((f) => [f.id, ""])),
+  );
   const [downloading, setDownloading] = useState(false);
   const [showBooking, setShowBooking] = useState(false);
   const planRef = useRef<HTMLDivElement>(null);
@@ -101,6 +104,11 @@ const GroeiplanInvullen = () => {
         regels.push("", `### ${cell.num} ${cell.title}`, "", `*${cell.prompt}*`, "", values[cell.id].trim() || "_Nog niet ingevuld._");
       });
     });
+    const ingevuld = SCAN_VELDEN.filter((f) => cijfers[f.id].trim());
+    if (ingevuld.length) {
+      regels.push("", "## Cijfers voor de groeiscan", "");
+      ingevuld.forEach((f) => regels.push(`- ${f.label}: ${cijfers[f.id].trim()}`));
+    }
     return regels.join("\n") + "\n";
   };
 
@@ -120,7 +128,12 @@ const GroeiplanInvullen = () => {
         company: company || null,
         name: name || null,
         mode: isKlant ? "klant" : "visitor",
-        fields: values,
+        fields: {
+          ...values,
+          ...Object.fromEntries(
+            SCAN_VELDEN.filter((f) => cijfers[f.id].trim()).map((f) => [`scan_${f.id}`, cijfers[f.id].trim()]),
+          ),
+        },
         source_url: typeof window !== "undefined" ? window.location.href : null,
       };
       const { error: fnError } = await supabase.functions.invoke("groeiplan-lead", {
@@ -336,6 +349,31 @@ const GroeiplanInvullen = () => {
               </div>
             </div>
           </div>
+
+          {/* Optionele cijfers voor de groeiscan; staan bewust buiten de A4. */}
+          <details className="mt-8 rounded-brand border border-brand-line bg-white p-6 md:p-8">
+            <summary className="cursor-pointer font-display text-xl font-bold tracking-[-0.015em]">
+              Uw cijfers (optioneel)
+            </summary>
+            <p className="mb-5 mt-2 text-[14px] text-brand-ink-2">
+              Met deze getallen rekenen we in het gesprek uit waar uw commercie het eerst vastloopt. Schatten mag, leeg laten ook.
+            </p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {SCAN_VELDEN.map((f) => (
+                <label key={f.id} className="flex flex-col gap-1.5 text-sm">
+                  <span className="text-brand-ink-2">{f.label}</span>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    value={cijfers[f.id]}
+                    onChange={(e) => setCijfers((c) => ({ ...c, [f.id]: e.target.value }))}
+                    className="h-11 rounded-brand border border-brand-line bg-brand-paper px-3 text-base focus:border-brand-accent focus:outline-none"
+                  />
+                </label>
+              ))}
+            </div>
+          </details>
 
           {/* Downloaden: hier vragen we pas om gegevens. */}
           <div className="mt-8 rounded-brand border border-brand-line bg-brand-paper p-6 md:p-8">
