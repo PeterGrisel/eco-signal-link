@@ -2,7 +2,8 @@
 // Custom Domain: b2bgroeimachine.io
 //
 // Required environment variables (Worker Settings > Variables and Secrets):
-//   SUPABASE_ANON_KEY  -- Supabase project API key (anon/public)
+//   SUPABASE_ANON_KEY  -- publishable key van het Lovable Cloud-project
+//                         (VITE_SUPABASE_PUBLISHABLE_KEY in .env)
 //   PRERENDER_SECRET   -- optional shared secret validated by your Supabase function
 
 // De canonieke host van de site. Staat hier als losse constante zodat een
@@ -11,9 +12,14 @@
 const SITE_ORIGIN          = "https://www.b2bgroeimachine.io";
 const DEFAULT_OG_IMAGE     = `${SITE_ORIGIN}/og/default.png`;
 
-const PRERENDER_URL        = "https://sdhsblejnzfacqafzbuc.supabase.co/functions/v1/prerender";
-const SITEMAP_URL          = "https://sdhsblejnzfacqafzbuc.supabase.co/functions/v1/sitemap";
-const RSS_URL              = "https://sdhsblejnzfacqafzbuc.supabase.co/functions/v1/rss";
+// Prerender, sitemap en rss draaien op het Lovable Cloud-project: daar staan
+// ook blog_posts, playbooks en glossary_terms. Het losse Supabase-project
+// (sdhsblejnzfacqafzbuc) heeft deze functies niet en een lege content-tabel;
+// wijs hier dus nooit meer naartoe.
+const FUNCTIONS_BASE       = "https://snymrcialncxkcsibkjv.supabase.co/functions/v1";
+const PRERENDER_URL        = `${FUNCTIONS_BASE}/prerender`;
+const SITEMAP_URL          = `${FUNCTIONS_BASE}/sitemap`;
+const RSS_URL              = `${FUNCTIONS_BASE}/rss`;
 const ORIGIN_URL           = "https://eco-signal-link.lovable.app";
 const PRERENDER_TIMEOUT_MS = 5000;
 const CACHE_TTL_EDGE       = 86400; // 24h CDN cache
@@ -30,7 +36,28 @@ const BOT_AGENTS = [
   'outbrain', 'rogerbot', 'seznambot', 'developers.google.com',
   'mediapartners-google', 'adsbot-google', 'screaming frog',
   'chrome-lighthouse',
+  // AI-zoekmachines en -assistenten: voeren geen JavaScript uit, dus zonder
+  // prerender zien zij een lege <div id="root">.
+  'oai-searchbot', 'chatgpt-user', 'perplexitybot', 'perplexity-user',
+  'claude-searchbot', 'claude-user', 'meta-externalagent', 'amazonbot',
+  'cohere-ai', 'youbot', 'duckassistbot', 'mistralai-user', 'ccbot',
 ];
+
+// Crawlers die JavaScript zelf renderen. Zij krijgen de echte SPA (met een
+// server-side gecorrigeerde canonical), zodat Google exact dezelfde inhoud
+// indexeert als bezoekers zien en er geen verschil met de (soberder)
+// prerender-HTML ontstaat.
+const RENDERING_BOTS = [
+  'googlebot', 'google-inspectiontool', 'googleweblight', 'storebot-google',
+  'adsbot-google', 'mediapartners-google', 'developers.google.com',
+  'chrome-lighthouse', 'bingbot', 'bingpreview', 'applebot',
+];
+
+function isRenderingBot(userAgent) {
+  if (!userAgent) return false;
+  const ua = userAgent.toLowerCase();
+  return RENDERING_BOTS.some(bot => ua.includes(bot));
+}
 
 const STATIC_EXTENSIONS = /\.(js|css|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|map|webp|avif|json)$/i;
 
@@ -87,11 +114,132 @@ function rewriteForLang(response, lang, pathWithoutPrefix) {
 }
 
 // 301 redirects for removed routes -> most relevant live page
+// Let op: /pricing en /hoe-het-werkt zijn weer live pagina's en mogen hier
+// nooit meer in staan.
 const REDIRECTS_301 = {
   '/datahub': '/pipeline-equation',
-  '/pricing': '/pipeline-equation',
-  '/hoe-het-werkt': '/',
 };
+
+// BEGIN BLOG_REDIRECTS (gegenereerd)
+const BLOG_REDIRECTS = {
+  "automatiseer-uw-b2b-data-integratie-stappenplan": "data-integratie-oplossingen-b2b-kies-juiste-model",
+  "b2b-crm-attributie-inzichten-datagedreven-marketing": "crm-optimalisatie-b2b-integratie-sales-engagement-tools",
+  "b2b-data-integriteit-checks-automatiseren": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "b2b-data-integriteit-verbeteren-fundering-groei": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "b2b-data-kwaliteit-checker-crm-scan-automatisering": "crm-data-opschonen-b2b-praktisch-stappenplan",
+  "b2b-datakwaliteit-stappenplan": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "b2b-datakwaliteit-strategie-betrouwbare-groei": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "b2b-growth-engine-bouwen-voorspelbare-groei": "strategisch-groeimodel-bouwen-voorspelbare-b2b-groei",
+  "b2b-intent-data-gebruiken-koopsignalen-herkennen": "b2b-intent-data-gebruiken-bedrijven-herkennen",
+  "b2b-klantretentie-strategie-winstgevende-klanten-behouden": "churn-reductie-strategie-b2b-data-analyse-klantgedrag",
+  "b2b-klantsegmentatie-dynamisch-hyper-persoonlijk": "b2b-klantsegmentatie-dynamisch",
+  "b2b-klantsegmentatie-engine-bouwen-gids": "b2b-klantsegmentatie-dynamisch",
+  "b2b-klantsegmentatie-van-statisch-naar-dynamisch-goud": "b2b-klantsegmentatie-dynamisch",
+  "b2b-klantwaarde-berekenen-maximaliseer-winstpotentieel": null,
+  "b2b-klantwaarde-maximaliseer-winstpotentieel": null,
+  "b2b-klantwaarde-verhogen-maximaliseer-groeipotentieel": null,
+  "b2b-klantwerving-automatiseren-systematisch-nieuwe-klanten-vinden": "systematische-leadgeneratie-mkb-stappenplan-constante-pijplijn",
+  "b2b-koopsignalen-herkennen-van-data-naar-actie": "signaalgebaseerde-prospecting-b2b-koopsignalen-herkennen",
+  "b2b-lead-opvolgen-automatisering": "leadopvolging-automatiseren-praktische-b2b-gids",
+  "b2b-lead-scoring-model-configurator-kwalificatie-criteria": "b2b-lead-scoring-model-configurator",
+  "b2b-marketing-data-integratie-automatiseren": "marketing-sales-workflow-automatisering",
+  "b2b-prospect-zoekmachine-nieuwe-klanten-systematisch-vinden": "signaalgebaseerde-prospecting-b2b-koopsignalen-herkennen",
+  "b2b-prospecting-signalen-herkennen-acquisitie": "signaalgebaseerde-prospecting-b2b-koopsignalen-herkennen",
+  "b2b-prospectselectie-automatiseren-vind-nieuwe-klanten-systematisch": "signaalgebaseerde-prospecting-b2b-koopsignalen-herkennen",
+  "b2b-prospectselectie-automatiseren-vind-snel-nieuwe-klanten": "signaalgebaseerde-prospecting-b2b-koopsignalen-herkennen",
+  "b2b-prospectselectie-methoden": "signaalgebaseerde-prospecting-b2b-koopsignalen-herkennen",
+  "b2b-sales-outreach-signal-based-targeting": "signaalgebaseerde-prospecting-b2b-koopsignalen-herkennen",
+  "b2b-upsell-signalen-herkennen-praktische-gids": "signaalgebaseerde-prospecting-b2b-koopsignalen-herkennen",
+  "betere-kwaliteit-leads-aan-sales-leveren-praktische-gids": "leadkwaliteit-meten-b2b-praktische-gids",
+  "conversie-optimalisatie-definitie-essentie-b2b-groei": "website-personalisatie-b2b-verhoog-conversie-met-signalen",
+  "crm-data-integratie-via-api-praktische-b2b-gids": "data-integratie-oplossingen-b2b-kies-juiste-model",
+  "customer-lifetime-value-b2b-calculator": null,
+  "customer-lifetime-value-b2b-calculator-werkelijke-waarde-klantrelaties": null,
+  "datakwaliteit-automatiseren-van-data-inzicht-naar-actie": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-b2b-groei-automatiseren-analyse": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-b2b-integratie-fouten-vermijden": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-b2b-integratie-succesvolle-data-synchronisatie": "data-synchronisatie-b2b-omnichannel-ervaring",
+  "datakwaliteit-b2b-marketing-segmentatie-verbeteren": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-b2b-sales-automatiseren-verbetering": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-b2b-sales-conversie-verhogen": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-b2b-verbeteren-stappen-voor-betrouwbare-groei": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-engineering-bureaus-groei-accurate-leads": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-engineering-bureaus-groei-betrouwbare-leads": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-integratie-b2b-succes-betrouwbare-data": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-marketing-automatiseren": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-sales-optimaliseren-stappenplan": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-verbeteren-b2b-strategie-implementatie": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-b2b-marketing-van-analyse-tot-actie": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-engineering-bureaus-b2b-prospectie-verbeteren": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-marketing-gids-b2b-groei": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-marketing-optimaliseren-b2b": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-marketingdoeleinden-verbeteren": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-marketingdoeleinden-verbeteren-stappenplan": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-sales-b2b-prospectselectie-verbeteren": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-sales-efficienter-leads-selecteren": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-sales-verbeteren-praktische-aanpak-b2b": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-voor-salesteams-verhoog-conversie": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "datakwaliteit-waarborgen-b2b-strategie-praktijk": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "engineering-lead-generatie-automatiseren-stappenplan": "systematische-leadgeneratie-mkb-stappenplan-constante-pijplijn",
+  "fases-demand-generation": null,
+  "geautomatiseerde-leadopvolging-b2b-sales-succes": "leadopvolging-automatiseren-praktische-b2b-gids",
+  "geautomatiseerde-outreach-b2b-efficientie-vs-spam": "geautomatiseerde-outreach-mkb-strategie",
+  "groeipotentieel-meten-b2b-verborgen-kansen": null,
+  "hoe-meet-u-datakwaliteit-b2b-gids": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "intent-data-analyse-b2b-conversie-gids": "intent-data-inzetten-b2b-sales-praktische-gids",
+  "leadgeneratie-strategie-mkb-systematische-instroom": "systematische-leadgeneratie-mkb-stappenplan-constante-pijplijn",
+  "leadopvolging-automatiseren-b2b": "leadopvolging-automatiseren-praktische-b2b-gids",
+  "leadopvolging-automatiseren-met-signalen": "leadopvolging-automatiseren-praktische-b2b-gids",
+  "marketing-data-b2b-segmentatie-conversie-verhogen": "groei-met-marketing-intelligence-b2b-data-naar-conversie",
+  "marketing-data-integreren-b2b-leads-opvolgen": "dmu-data-integreren-in-uw-crm-praktische-b2b-gids",
+  "marketing-data-integreren-b2b-strategische-groei": "dmu-data-integreren-in-uw-crm-praktische-b2b-gids",
+  "marketing-data-integreren-b2b-van-silo-naar-synergie": "dmu-data-integreren-in-uw-crm-praktische-b2b-gids",
+  "marketing-data-koppelen-b2b-integratie-roi": "marketingdata-b2b-context-analyse-actie",
+  "marketing-data-koppelen-b2b-segmentatie-roi": "marketingdata-b2b-context-analyse-actie",
+  "marketing-data-kwaliteit-check-b2b": "datakwaliteit-voor-marketing-verbeteren-praktische-gids",
+  "marketingdata-in-b2b-context-diepgaande-analyse-actie": "marketingdata-b2b-context-analyse-actie",
+  "marketingdata-maakindustrie-gerichte-campagnes": "marketing-maakindustrie-groei-strategie-niche-markten",
+  "predictive-analytics-b2b-churn-voorspellen": "klantgezondheidsscore-berekenen-voorkom-b2b-churn",
+  "prospectselectie-automatiseren-b2b-groei-gids": "signaalgebaseerde-prospecting-b2b-koopsignalen-herkennen",
+  "sales-pipeline-velocity-verhogen-praktische-b2b-gids": null,
+  "segmentatie-versus-targeting-b2b": "b2b-klantsegmentatie-dynamisch",
+  "talent-acquisitie-systeem-optimaliseren-technische-profielen": "talent-acquisitie-automatisering-mkb",
+  "upselling-cross-selling-b2b-strategieen-datasignalen": null,
+  "van-lead-tot-klant-b2b-salessucces": "b2b-leadkwalificatie-checklist-sql-definitie",
+  "van-mql-naar-sql-lead-kwalificatie-systeem-bouwen": "b2b-leadkwalificatie-checklist-sql-definitie",
+  "voorspelbare-b2b-groei-structuur-boven-talent": "strategisch-groeimodel-bouwen-voorspelbare-b2b-groei",
+  "waarom-een-kanaal-niet-genoeg-is": "b2b-sales-cadans-inrichten-praktische-multichannel-gids"
+};
+// END BLOG_REDIRECTS
+
+// Verwijderde blogartikelen -> meest verwante live artikel (of /blog).
+function blogRedirectTarget(path) {
+  const m = path.match(/^\/blog\/([^/]+)\/?$/);
+  if (!m || !(m[1] in BLOG_REDIRECTS)) return null;
+  const target = BLOG_REDIRECTS[m[1]];
+  return target ? `/blog/${target}` : '/blog';
+}
+
+// De SPA-shell van Lovable heeft voor elke URL de canonical en og:url van de
+// homepage. Dat is een tegenstrijdig signaal vóór het renderen; zet ze hier
+// server-side op het eigen pad (zonder querystring).
+class CanonicalFixer {
+  constructor(canonicalUrl) { this.canonicalUrl = canonicalUrl; }
+  element(element) {
+    if (element.tagName === 'link') element.setAttribute('href', this.canonicalUrl);
+    else element.setAttribute('content', this.canonicalUrl);
+  }
+}
+
+function fixCanonical(response, pathname) {
+  const ct = response.headers.get('content-type') || '';
+  if (!ct.includes('text/html')) return response;
+  const fixer = new CanonicalFixer(`${SITE_ORIGIN}${pathname}`);
+  return new HTMLRewriter()
+    .on('link[rel="canonical"]', fixer)
+    .on('meta[property="og:url"]', fixer)
+    .transform(response);
+}
 
 function isBot(userAgent) {
   if (!userAgent) return false;
@@ -226,7 +374,7 @@ export default {
     }
 
     // 0a. Permanent redirects for removed routes
-    const redirectTarget = REDIRECTS_301[internalPath];
+    const redirectTarget = REDIRECTS_301[internalPath] || blogRedirectTarget(internalPath);
     if (redirectTarget) {
       const prefix = activeLang ? `/${activeLang}` : '';
       return Response.redirect(`${SITE_ORIGIN}${prefix}${redirectTarget}`, 301);
@@ -236,8 +384,11 @@ export default {
     if (url.pathname === '/sitemap.xml') {
       try {
         const sitemapRes = await fetch(SITEMAP_URL, {
-          headers: { 'Accept': 'application/xml' },
+          headers: { 'Accept': 'application/xml', 'apikey': env.SUPABASE_ANON_KEY || '' },
         });
+        // Bij een storing de statische sitemap uit de build serveren in plaats
+        // van een foutmelding met status 200.
+        if (!sitemapRes.ok) return fetch(toOrigin(request, url));
         return new Response(sitemapRes.body, {
           status: 200,
           headers: {
@@ -278,15 +429,15 @@ export default {
       return fetch(toOrigin(request, url));
     }
 
-    // 2. Normal users -> Lovable origin
-    if (!isBot(userAgent)) {
+    // 2. Bezoekers en JS-renderende crawlers (Google, Bing) -> Lovable origin
+    if (!isBot(userAgent) || isRenderingBot(userAgent)) {
       const originUrl = new URL(url.toString());
       originUrl.pathname = internalPath;
       const originResp = await fetch(toOrigin(request, originUrl));
-      if (!activeLang) return originResp;
       const ct = originResp.headers.get('content-type') || '';
       if (!ct.includes('text/html')) return originResp;
-      return rewriteForLang(originResp, activeLang, internalPath);
+      if (activeLang) return rewriteForLang(originResp, activeLang, internalPath);
+      return fixCanonical(originResp, internalPath);
     }
 
     // 3. Bot path: check Worker cache first
@@ -321,6 +472,19 @@ export default {
     } catch (err) {
       console.error(`[prerender] fetch error for ${url.pathname}:`, err?.message ?? err);
       return botFallback(url.pathname, userAgent);
+    }
+
+    // Een 404/410 van de prerender is een echt antwoord (verwijderd artikel,
+    // onbekende route): doorgeven, niet vervangen door de 503-fallback.
+    if (prerenderResponse.status === 404 || prerenderResponse.status === 410) {
+      return new Response(await prerenderResponse.text(), {
+        status: prerenderResponse.status,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Prerendered': 'not-found',
+          'Cache-Control': `public, max-age=${CACHE_TTL_WORKER}`,
+        },
+      });
     }
 
     if (!prerenderResponse.ok) {

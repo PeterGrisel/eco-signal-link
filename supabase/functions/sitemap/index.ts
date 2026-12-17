@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { STATIC_SITEMAP_ENTRIES } from "../_shared/sitemapStatic.ts";
 
 const SITE_URL = "https://www.b2bgroeimachine.io";
 
@@ -18,12 +19,9 @@ serve(async (req) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Fetch active site pages from database
-    const { data: sitePages } = await supabase
-      .from("site_pages")
-      .select("path, changefreq, priority")
-      .eq("is_active", true)
-      .order("priority", { ascending: false });
+    // Vaste pagina's uit de gedeelde lijst. De tabel site_pages bevatte
+    // verouderde routes (/solutions/*, /full-service-recruitment, ...) die 404'en.
+    const sitePages = STATIC_SITEMAP_ENTRIES;
 
     // Fetch published blog posts
     const { data: posts } = await supabase
