@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from "fs";
 import { seoLandingPages } from "../src/data/seoLandingPages";
 import { BREIN_DIENSTEN } from "../src/data/breinDiensten";
+import { sectors } from "../src/data/sectors";
 
 /** Route → paginabestand met een usePageMeta({ title, description }). */
 const PAGE_FILES: Record<string, string> = {
@@ -107,3 +108,39 @@ export const SPA_PAGES: Record<string, SpaPage> = ${JSON.stringify(pages, null, 
 `;
 writeFileSync("supabase/functions/_shared/spaPages.ts", out);
 console.log(`spa pages gesynchroniseerd (${Object.keys(pages).length})`);
+
+// Sectorpagina's (/sectoren/:slug): de prerender had hiervoor een eigen,
+// handmatig bijgehouden kopie die achterliep (nieuwe sectoren gaven een 404
+// aan crawlers zonder JavaScript). Nu uit dezelfde bron als de SPA.
+const sectorPages = Object.fromEntries(
+  sectors.map((s) => [
+    s.slug,
+    {
+      title: s.title,
+      tagline: s.tagline,
+      description: s.description,
+      metaTitle: s.metaTitle,
+      metaDescription: s.metaDescription,
+      challenges: s.challenges,
+      solutions: s.solutions,
+      signals: s.signals,
+    },
+  ]),
+);
+
+const sectorOut = `// GEGENEREERD door scripts/sync-prerender-pages.ts — niet handmatig wijzigen.
+export interface SectorPage {
+  title: string;
+  tagline: string;
+  description: string;
+  metaTitle: string;
+  metaDescription: string;
+  challenges: string[];
+  solutions: string[];
+  signals: string[];
+}
+
+export const SECTOR_PAGES: Record<string, SectorPage> = ${JSON.stringify(sectorPages, null, 2)};
+`;
+writeFileSync("supabase/functions/_shared/sectorPages.ts", sectorOut);
+console.log(`sectorpagina's gesynchroniseerd (${sectors.length})`);

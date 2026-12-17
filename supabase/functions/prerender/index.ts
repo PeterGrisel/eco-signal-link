@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { BLOG_REDIRECTS } from "../_shared/blogRedirects.ts";
 import { SPA_PAGES, type SpaPage } from "../_shared/spaPages.ts";
+import { SECTOR_PAGES } from "../_shared/sectorPages.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -49,7 +50,7 @@ function escapeHtml(str: string): string {
 
 const HOME_BODY = `
 <section>
-  <h1>Wij automatiseren en schalen uw B2B salesproces</h1>
+  <!-- De <h1> komt uit buildHtml (meta.h1); hier niet herhalen. -->
   <p>U weet precies waar uw volgende klant vandaan komt. Elke week scherper. Elke maand meer resultaat.</p>
 </section>
 
@@ -459,82 +460,6 @@ const STATIC_PAGES: Record<string, {
   },
 };
 
-// ── Sector data for prerendering ──
-
-const SECTORS: Record<string, { title: string; tagline: string; description: string; metaTitle: string; metaDescription: string; challenges: string[]; solutions: string[]; signals: string[] }> = {
-  "profvoetbal": {
-    title: "Profvoetbal", tagline: "Sponsorwerving op een nieuw niveau.",
-    description: "Sponsorwerving, partnerschappen en seizoensgebonden campagnes voor clubs en organisaties.",
-    metaTitle: "B2B Leadgeneratie voor Profvoetbal — B2BGroeiMachine",
-    metaDescription: "Sponsorwerving en partnerschappen voor profvoetbalclubs. Bereik beslissers bij merken die investeren in sport.",
-    challenges: ["Sponsorbudgetten staan onder druk", "Beperkt netwerk bij commerciële beslissers", "Seizoensgebonden verkoopcycli"],
-    solutions: ["Geautomatiseerde identificatie van bedrijven met sponsoringbudget", "Multichannel outreach naar CMO's en CEO's", "Seizoensgebonden campagnekalender"],
-    signals: ["Nieuwe marketingdirecteur aangesteld", "Bedrijf opent nieuwe vestiging", "Sponsorcontract bij concurrent loopt af"],
-  },
-  "groothandel": {
-    title: "Groothandel", tagline: "Nieuwe afnemers, structureel gevonden.",
-    description: "Nieuwe afnemers en retailers identificeren op basis van inkooppatronen en marktbewegingen.",
-    metaTitle: "B2B Leadgeneratie voor Groothandels — B2BGroeiMachine",
-    metaDescription: "Vind nieuwe afnemers en retailers voor uw groothandel met data-gedreven prospecting.",
-    challenges: ["Nieuwe afnemers vinden buiten het bestaande netwerk", "Concurrentie op prijs", "Lange sales cycles"],
-    solutions: ["Signaaldetectie bij retailers", "Gerichte outreach naar inkoopmanagers", "Geautomatiseerde opvolging"],
-    signals: ["Retailer opent nieuwe winkel", "Assortimentswijziging", "Inkoper wisselt van functie"],
-  },
-  "leasemaatschappijen": {
-    title: "Leasemaatschappijen", tagline: "Timing is alles bij fleet management.",
-    description: "Bedrijven met groeiend wagenpark, contractverlengingen en fleet managers die actief vergelijken.",
-    metaTitle: "B2B Leadgeneratie voor Leasemaatschappijen — B2BGroeiMachine",
-    metaDescription: "Bereik fleet managers op het moment dat ze leasecontracten vergelijken.",
-    challenges: ["Fleet managers worden overspoeld met aanbiedingen", "Contractmomenten lastig te voorspellen", "Hoge concurrentie"],
-    solutions: ["Signaaldetectie bij groeiende bedrijven", "Persoonlijke outreach naar fleet managers en CFO's", "Automatische timing"],
-    signals: ["Bedrijf groeit in FTE", "Nieuwe vestiging geopend", "Fleet manager gewisseld"],
-  },
-  "engineering": {
-    title: "Engineering", tagline: "Technische beslissers, bereikbaar gemaakt.",
-    description: "Technische beslissers en projectmanagers bij industriële bedrijven.",
-    metaTitle: "B2B Leadgeneratie voor Engineering Bedrijven — B2BGroeiMachine",
-    metaDescription: "Bereik technische beslissers en projectmanagers in de engineering sector.",
-    challenges: ["Technische beslissers moeilijk bereikbaar", "Lange en complexe sales cycles", "Timing cruciaal"],
-    solutions: ["Identificatie van lopende projecten", "Gerichte outreach naar projectmanagers", "Technisch onderbouwde messaging"],
-    signals: ["Nieuwe bouwvergunning", "Investering in productie-automatisering", "Technisch directeur aangesteld"],
-  },
-  "zakelijke-dienstverlening": {
-    title: "Zakelijke Dienstverlening", tagline: "Groei voor accountants, juristen en consultants.",
-    description: "Accountants, juristen en consultants die groeien met data-gedreven leadgeneratie.",
-    metaTitle: "B2B Leadgeneratie voor Zakelijke Dienstverlening — B2BGroeiMachine",
-    metaDescription: "Groei uw accountancy, juridisch of consultancy kantoor met data-gedreven leadgeneratie.",
-    challenges: ["Groei afhankelijk van persoonlijk netwerk", "Partners hebben geen tijd voor business development", "Differentiatie lastig"],
-    solutions: ["Geautomatiseerde identificatie van groeiende bedrijven", "Outreach namens partners", "Signaaldetectie bij bedrijfsgebeurtenissen"],
-    signals: ["Fusie of overname aangekondigd", "Nieuwe directeur of CFO", "Verhuizing of nieuwe vestiging"],
-  },
-  "financiele-sector": {
-    title: "Financiële Sector", tagline: "Nieuwe klanten in een competitieve markt.",
-    description: "Vermogensbeheerders, verzekeraars en fintechs die nieuwe klanten zoeken.",
-    metaTitle: "B2B Leadgeneratie voor de Financiële Sector — B2BGroeiMachine",
-    metaDescription: "Vermogensbeheerders, verzekeraars en fintechs: vind nieuwe klanten met data-gedreven outbound.",
-    challenges: ["Strenge compliance-eisen", "Hoge concurrentie", "Lange doorlooptijden"],
-    solutions: ["Compliant outreach binnen AFM en DNB richtlijnen", "Targeting op bedrijfsgrootte en groeisignalen", "Nurture flows voor lange cycles"],
-    signals: ["Bedrijf bereikt vermogensdrempel", "Nieuwe CFO aangesteld", "Overname afgerond"],
-  },
-  "maakindustrie": {
-    title: "Maakindustrie", tagline: "Van productievloer naar nieuwe markten.",
-    description: "Productiebedrijven die investeren in automatisering en nieuwe markten betreden.",
-    metaTitle: "B2B Leadgeneratie voor de Maakindustrie — B2BGroeiMachine",
-    metaDescription: "Productiebedrijven die groeien: vind nieuwe afnemers en supply chain partners.",
-    challenges: ["Afhankelijkheid van beperkt aantal klanten", "Nieuwe markten betreden zonder netwerk", "Technische messaging vereist"],
-    solutions: ["Identificatie van nieuwe afnemers", "Technisch onderbouwde outreach", "Internationale expansie-support"],
-    signals: ["Investering in nieuwe productielijn", "Uitbreiding naar nieuw exportland", "Operations manager gewisseld"],
-  },
-  "opleiding-training": {
-    title: "Opleiding & Training", tagline: "B2B-klanten voor incompany programma's.",
-    description: "Trainingsbureaus en EdTech-bedrijven die B2B-klanten werven voor incompany trainingen.",
-    metaTitle: "B2B Leadgeneratie voor Opleiding & Training — B2BGroeiMachine",
-    metaDescription: "Werf B2B-klanten voor incompany trainingen met data-gedreven outreach.",
-    challenges: ["HR-budgetten fluctueren sterk", "L&D managers overspoeld met aanbod", "Lange besluitvormingsprocessen"],
-    solutions: ["Signaaldetectie bij investering in talent development", "Outreach naar HR Directors en L&D Managers", "Seizoensgebonden campagnes"],
-    signals: ["L&D vacature geplaatst", "Nieuwe HR Director aangesteld", "Groei in personeelsbestand"],
-  },
-};
 
 // ── Solution data for prerendering ──
 
@@ -1112,7 +1037,7 @@ Deno.serve(async (req) => {
     const sectorMatch = path.match(/^\/sectoren\/([^/]+)$/);
     if (sectorMatch) {
       const slug = sectorMatch[1];
-      const sector = SECTORS[slug];
+      const sector = SECTOR_PAGES[slug];
 
       if (sector) {
         const sectorBody = `
@@ -1135,7 +1060,7 @@ Deno.serve(async (req) => {
           title: sector.metaTitle,
           description: sector.metaDescription,
           url: pageUrl,
-          h1: `${sector.title} — ${sector.tagline}`,
+          h1: `Leadgeneratie voor ${sector.title}`,
           bodyContent: sectorBody,
         });
         setCache(path, html);
