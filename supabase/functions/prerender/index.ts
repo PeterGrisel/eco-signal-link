@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { BLOG_REDIRECTS } from "../_shared/blogRedirects.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -244,8 +245,8 @@ const STATIC_PAGES: Record<string, {
   extraHead?: string;
 }> = {
   "/": {
-    title: "B2BGroeiMachine — Wij automatiseren en schalen uw B2B salesproces",
-    description: "Wij bouwen schaalbare B2B sales engines: van prospecting tot geboekte afspraken. Proces, data en resultaat voor ambitieuze bedrijven in Nederland en België.",
+    title: "B2B Groeimachine | Van omzetdoel naar opportunity flow",
+    description: "Wij bouwen een commerciële opportunity-engine: een digitale medewerker die nieuwe kansen creëert, bewijs stapelt en uw verkopers stuurt naar het account dat nu telt.",
     h1: "Wij automatiseren en schalen uw B2B salesproces",
     bodyContent: HOME_BODY,
     extraHead: HOMEPAGE_EXTRA_HEAD,
@@ -811,7 +812,7 @@ ${ogSize ? `  <meta property="og:image:width" content="${ogSize.width}">\n  <met
     ${meta.bodyContent}
   </main>
   <footer>
-    <p>&copy; 2024 ${SITE_NAME}. Alle rechten voorbehouden.</p>
+    <p>&copy; ${new Date().getFullYear()} ${SITE_NAME}. Alle rechten voorbehouden.</p>
   </footer>
 </body>
 </html>`;
@@ -823,6 +824,51 @@ const cacheHeaders = {
   "Cache-Control": "public, max-age=3600, s-maxage=86400",
   "X-Prerender": "1",
 };
+
+// ── Not-found / redirect helpers ──
+
+function notFound(pageUrl: string): Response {
+  const html = buildHtml({
+    title: `Pagina niet gevonden — ${SITE_NAME}`,
+    description: "Deze pagina bestaat niet (meer).",
+    url: pageUrl,
+    h1: "Pagina niet gevonden",
+    bodyContent: `<p><a href="${SITE_URL}/">Naar de homepage</a> · <a href="${SITE_URL}/blog">Naar de blog</a></p>`,
+    noindex: true,
+  });
+  return new Response(html, {
+    status: 404,
+    headers: { ...corsHeaders, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+  });
+}
+
+function redirect(path: string): Response {
+  return new Response(null, {
+    status: 301,
+    headers: { ...corsHeaders, Location: `${SITE_URL}${path}`, "Cache-Control": "public, max-age=86400" },
+  });
+}
+
+// Routes die de SPA (src/App.tsx) kent zonder eigen prerender-template. Alles
+// wat hier niet in staat en ook niet hierboven is afgehandeld, is een 404 --
+// geen 200 met de homepage-shell (soft 404).
+const SPA_ROUTES: RegExp[] = [
+  /^\/(de-engine|werkomgeving|signalen|datahub|over-ons|ons-team|hoe-het-werkt|performance-partnership|groeistack|groeiplan|contact|privacy|terms|cookies|cheatsheets|partners|klanten|demo|video|give-aways|hcm-arnhem|pipeline-equation|brandstory|brandbook|tools)$/,
+  /^\/(koude-acquisitie|acquisitie-uitbesteden|leadgeneratie-uitbesteden|cold-email-uitbesteden|apollo-io-partner-nederland|sales-automation-mkb|leadgeneratie-maakindustrie|leadgeneratie-tech-services|leadgeneratie-zakelijke-dienstverlening)$/,
+  /^\/(diensten|give-aways|cheatsheet|tools)\/[^/]+$/,
+];
+
+function stripMarkdown(md: string): string {
+  return escapeHtml(md)
+    .replace(/#{1,6}\s/g, "")
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.*?)\*/g, "<em>$1</em>")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\n{2,}/g, "</p><p>")
+    .substring(0, 8000);
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -921,6 +967,80 @@ Deno.serve(async (req) => {
           headers: { ...cacheHeaders, "X-Cache": "MISS" },
         });
       }
+
+      // Verwijderd artikel: 301 naar het meest verwante live artikel, anders 404.
+      if (slug in BLOG_REDIRECTS) {
+        const target = BLOG_REDIRECTS[slug];
+        return redirect(target ? `/blog/${target}` : "/blog");
+      }
+      return notFound(pageUrl);
+    }
+
+    // 2b. Woordenboek-term: /woordenboek/:slug
+    const glossMatch = path.match(/^\/woordenboek\/([^/]+)$/);
+    if (glossMatch) {
+      const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { data: term } = await supabase
+        .from("glossary_terms")
+        .select("term, short_def, content, meta_description, category, published_at, updated_at")
+        .eq("slug", glossMatch[1])
+        .eq("status", "published")
+        .maybeSingle();
+      if (!term) return notFound(pageUrl);
+      const extraHead = `<script type="application/ld+json">${JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "DefinedTerm",
+        name: term.term,
+        description: term.short_def || term.meta_description || "",
+        url: pageUrl,
+        inDefinedTermSet: { "@type": "DefinedTermSet", name: `Woordenboek ${SITE_NAME}`, url: `${SITE_URL}/woordenboek` },
+      })}</script>`;
+      const html = buildHtml({
+        title: `${term.term} — definitie | Woordenboek ${SITE_NAME}`,
+        description: term.meta_description || term.short_def || "",
+        url: pageUrl,
+        h1: term.term,
+        bodyContent: `<p><strong>${escapeHtml(term.short_def || "")}</strong></p><p>${stripMarkdown(term.content || "")}</p><p><a href="${SITE_URL}/woordenboek">Alle begrippen</a></p>`,
+        extraHead,
+        ogType: "article",
+      });
+      setCache(path, html);
+      return new Response(html, { headers: { ...cacheHeaders, "X-Cache": "MISS" } });
+    }
+
+    // 2c. Playbook: /playbooks/:slug
+    const playbookMatch = path.match(/^\/playbooks\/([^/]+)$/);
+    if (playbookMatch) {
+      const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+      const { data: pb } = await supabase
+        .from("playbooks")
+        .select("title, excerpt, meta_description, content, published_at, updated_at")
+        .eq("slug", playbookMatch[1])
+        .eq("status", "published")
+        .maybeSingle();
+      if (!pb) return notFound(pageUrl);
+      const extraHead = `<script type="application/ld+json">${JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: pb.title,
+        description: pb.meta_description || pb.excerpt || "",
+        datePublished: pb.published_at,
+        dateModified: pb.updated_at || pb.published_at,
+        author: { "@type": "Organization", name: SITE_NAME },
+        publisher: { "@type": "Organization", name: SITE_NAME },
+        mainEntityOfPage: pageUrl,
+      })}</script>`;
+      const html = buildHtml({
+        title: `${pb.title} | Playbook — ${SITE_NAME}`,
+        description: pb.meta_description || pb.excerpt || "",
+        url: pageUrl,
+        h1: pb.title,
+        bodyContent: `<p>${escapeHtml(pb.excerpt || "")}</p><p>${stripMarkdown(pb.content || "")}</p>`,
+        extraHead,
+        ogType: "article",
+      });
+      setCache(path, html);
+      return new Response(html, { headers: { ...cacheHeaders, "X-Cache": "MISS" } });
     }
 
     // 3. Sector page: /sectoren/:slug
@@ -959,18 +1079,7 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Fallback for unknown sector slugs
-      const html = buildHtml({
-        title: `${slug.replace(/-/g, " ")} — ${SITE_NAME}`,
-        description: `B2B sales automation voor de ${slug.replace(/-/g, " ")} sector.`,
-        url: pageUrl,
-        h1: slug.replace(/-/g, " "),
-        bodyContent: `<p>Ontdek hoe B2BGroeiMachine bedrijven in de ${escapeHtml(slug.replace(/-/g, " "))} sector helpt met schaalbare sales automation.</p>`,
-      });
-      setCache(path, html);
-      return new Response(html, {
-        headers: { ...cacheHeaders, "X-Cache": "MISS" },
-      });
+      return notFound(pageUrl);
     }
 
     // 4. Solution page: /solutions/:slug
@@ -1011,20 +1120,7 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Fallback for unknown solution slugs
-      const title = slug.replace(/-/g, " ");
-      const html = buildHtml({
-        title: `${title} — ${SITE_NAME}`,
-        description: `${title} — onze oplossing voor ambitieuze B2B-bedrijven.`,
-        url: pageUrl,
-        h1: title,
-        bodyContent: `<p>Lees meer over onze ${escapeHtml(title)} oplossing voor B2B sales automation.</p>
-<p><a href="https://app.usemotion.com/meet/Rebel-Force/meeting">Bespreek uw situatie</a></p>`,
-      });
-      setCache(path, html);
-      return new Response(html, {
-        headers: { ...cacheHeaders, "X-Cache": "MISS" },
-      });
+      return notFound(pageUrl);
     }
 
     // 5. Blog index with posts list
@@ -1142,13 +1238,19 @@ Deno.serve(async (req) => {
     // crawlable 200 instead of a 404. The Cloudflare Worker treats any
     // non-OK response as "prerender failed" and serves a 503+noindex
     // fallback, which Google reports as "Serverfout (5xx)".
+    if (!SPA_ROUTES.some((re) => re.test(path))) {
+      return notFound(pageUrl);
+    }
     try {
       const originUrl = `https://eco-signal-link.lovable.app${path}`;
       const originRes = await fetch(originUrl, {
         headers: { "Accept": "text/html", "User-Agent": "PrerenderProxy/1.0" },
       });
       if (originRes.ok) {
-        const originHtml = await originRes.text();
+        // De SPA-shell wijst als canonical/og:url naar de homepage: corrigeren.
+        const originHtml = (await originRes.text())
+          .replace(/<link rel="canonical" href="[^"]*"\s*\/?>/, `<link rel="canonical" href="${pageUrl}" />`)
+          .replace(/<meta property="og:url" content="[^"]*"\s*\/?>/, `<meta property="og:url" content="${pageUrl}">`);
         if (originHtml && originHtml.length > 100) {
           // Surface missing STATIC_PAGES entries: any path die hier landt
           // krijgt de generieke SPA-meta. Voeg de route toe aan STATIC_PAGES

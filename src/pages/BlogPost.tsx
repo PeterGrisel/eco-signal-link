@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -16,6 +16,8 @@ import BreadcrumbJsonLd from "@/components/BreadcrumbJsonLd";
 import AnswerBlock from "@/components/blog/AnswerBlock";
 import { parseAnswerBlock } from "@/lib/parseAnswerBlock";
 import BlogPostCta, { pickVariant } from "@/components/blog/BlogPostCta";
+import NotFound from "@/pages/NotFound";
+import { BLOG_REDIRECTS } from "@/data/blogRedirects";
 
 interface Post {
   id: string;
@@ -84,16 +86,13 @@ const BlogPost = () => {
   }
 
   if (!post) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-32 pb-16 container mx-auto px-6 text-center">
-          <h1 className="font-display text-3xl font-bold text-foreground mb-4">Artikel niet gevonden</h1>
-          <Link to="/blog" className="text-primary hover:underline">← Terug naar blog</Link>
-        </div>
-        <Footer />
-      </div>
-    );
+    // Verwijderd artikel: door naar het meest verwante live artikel (of /blog),
+    // anders de echte 404-pagina met noindex -- geen soft 404.
+    if (slug && slug in BLOG_REDIRECTS) {
+      const target = BLOG_REDIRECTS[slug];
+      return <Navigate to={target ? `/blog/${target}` : "/blog"} replace />;
+    }
+    return <NotFound />;
   }
 
   const publishDate = post.published_at || post.created_at;

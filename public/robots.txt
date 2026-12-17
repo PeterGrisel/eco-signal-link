@@ -5,3 +5,5 @@ Disallow: /app
 Disallow: /icons-preview
 
 Sitemap: https://www.b2bgroeimachine.io/sitemap.xml
+# Dynamische sitemap (dagelijks actueel, ook nieuwe blogs tussen deploys door)
+Sitemap: https://snymrcialncxkcsibkjv.supabase.co/functions/v1/sitemap
