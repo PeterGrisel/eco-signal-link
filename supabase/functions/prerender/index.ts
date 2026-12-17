@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { BLOG_REDIRECTS } from "../_shared/blogRedirects.ts";
+import { SPA_PAGES, type SpaPage } from "../_shared/spaPages.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -849,13 +850,64 @@ function redirect(path: string): Response {
   });
 }
 
+// Oude routes die de SPA met <Navigate> doorstuurt: crawlers krijgen een 301.
+const SPA_REDIRECTS: Record<string, string> = {
+  "/performance-partnership": "/pricing",
+  "/video": "/demo",
+};
+
+function ldJson(data: unknown): string {
+  return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+}
+
+/** Leesbare HTML en structured data voor een pagina uit SPA_PAGES. */
+function renderSpaPage(page: SpaPage, pageUrl: string): string {
+  const body = page.sections.map((sec) => {
+    let out = sec.heading ? `<h2>${escapeHtml(sec.heading)}</h2>` : "";
+    for (const para of sec.paragraphs ?? []) out += `<p>${escapeHtml(para)}</p>`;
+    if (sec.list?.length) out += `<ul>${sec.list.map((li) => `<li>${escapeHtml(li)}</li>`).join("")}</ul>`;
+    return out;
+  }).join("\n");
+  const faqHtml = page.faqs?.length
+    ? `<h2>Veelgestelde vragen</h2>${page.faqs.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join("")}`
+    : "";
+  let extraHead = ldJson({
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/` },
+      { "@type": "ListItem", position: 2, name: page.h1, item: pageUrl },
+    ],
+  });
+  if (page.faqs?.length) {
+    extraHead += ldJson({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: page.faqs.map((f) => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    });
+  }
+  return buildHtml({
+    title: page.title,
+    description: page.description,
+    url: pageUrl,
+    h1: page.h1,
+    bodyContent: body + faqHtml,
+    extraHead,
+  });
+}
+
 // Routes die de SPA (src/App.tsx) kent zonder eigen prerender-template. Alles
 // wat hier niet in staat en ook niet hierboven is afgehandeld, is een 404 --
 // geen 200 met de homepage-shell (soft 404).
 const SPA_ROUTES: RegExp[] = [
   /^\/(de-engine|werkomgeving|signalen|datahub|over-ons|ons-team|hoe-het-werkt|performance-partnership|groeistack|groeiplan|contact|privacy|terms|cookies|cheatsheets|partners|klanten|demo|video|give-aways|hcm-arnhem|pipeline-equation|brandstory|brandbook|tools)$/,
   /^\/(koude-acquisitie|acquisitie-uitbesteden|leadgeneratie-uitbesteden|cold-email-uitbesteden|apollo-io-partner-nederland|sales-automation-mkb|leadgeneratie-maakindustrie|leadgeneratie-tech-services|leadgeneratie-zakelijke-dienstverlening)$/,
-  /^\/(diensten|give-aways|cheatsheet|tools)\/[^/]+$/,
+  // /diensten, /cheatsheet en /tools staan volledig in SPA_PAGES; onbekende slugs zijn 404.
+  /^\/give-aways\/[^/]+$/,
 ];
 
 function stripMarkdown(md: string): string {
@@ -891,7 +943,20 @@ Deno.serve(async (req) => {
       }
     }
 
-    // 1. Static pages
+    // 1a. Oude SPA-routes die doorsturen
+    if (SPA_REDIRECTS[path]) return redirect(SPA_REDIRECTS[path]);
+
+    // 1b. SPA-pagina's met inhoud uit de React-bron (gegenereerd)
+    const spaPage = SPA_PAGES[path];
+    if (spaPage) {
+      const html = renderSpaPage(spaPage, pageUrl);
+      setCache(path, html);
+      return new Response(html, {
+        headers: { ...cacheHeaders, "X-Cache": "MISS" },
+      });
+    }
+
+    // 1c. Static pages
     const staticPage = STATIC_PAGES[path];
     if (staticPage) {
       const html = buildHtml({

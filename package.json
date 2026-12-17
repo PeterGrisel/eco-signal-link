@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "logos:manifest": "node scripts/build-logo-manifest.mjs",
     "og": "node scripts/build-og.mjs",
-    "merk": "bunx tsx scripts/build-merk.ts"
+    "merk": "bunx tsx scripts/build-merk.ts",
+    "sync:prerender": "bunx tsx scripts/sync-prerender-pages.ts"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.2.9",
