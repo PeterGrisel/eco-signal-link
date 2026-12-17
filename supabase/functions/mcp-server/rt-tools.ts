@@ -310,7 +310,7 @@ export function registerRtTools(
         rt_playbook_steps: { step_key: string; step_order: number; step_type: string } | null;
         rt_providers: { provider_key: string } | null;
       };
-      const steps = ((stepRuns ?? []) as StepRow[])
+      const steps = ((stepRuns ?? []) as unknown as StepRow[])
         .map((s) => ({
           step_run_id: s.id,
           step_key: s.rt_playbook_steps?.step_key ?? null,
@@ -395,7 +395,7 @@ export function registerRtTools(
         gp_organizations: { name: string; slug: string | null } | null;
         rt_workflow_runs: { status: string; current_step_key: string | null } | null;
       };
-      const approvals = ((data ?? []) as ApRow[]).map((a) => {
+      const approvals = ((data ?? []) as unknown as ApRow[]).map((a) => {
         const full = JSON.stringify(a.payload);
         return {
           approval_id: a.id,
@@ -672,7 +672,7 @@ export function registerRtTools(
           .order("created_at", { ascending: true })
           .range(page * PAGE, page * PAGE + PAGE - 1);
         if (error) return toolError("db_error", `Calls-lookup mislukt: ${error.message}`);
-        calls.push(...((data ?? []) as CallRow[]));
+        calls.push(...((data ?? []) as unknown as CallRow[]));
         if (!data || data.length < PAGE) break;
         if (page === MAX_PAGES - 1) truncated = true;
       }
@@ -842,7 +842,7 @@ export function registerRtTools(
       // accounts met signalen in de afgelopen 7 dagen (gp_accounts heeft geen
       // warmth-wijzigingstijd).
       const movedMap = new Map<string, { name: string; warmth: string }>();
-      for (const row of (weekSignalsQ.data ?? []) as { account: { id: string; name: string; warmth: string } | null }[]) {
+      for (const row of (weekSignalsQ.data ?? []) as unknown as { account: { id: string; name: string; warmth: string } | null }[]) {
         const a = row.account;
         if (a && ["warm", "sales_ready"].includes(a.warmth)) movedMap.set(a.id, { name: a.name, warmth: a.warmth });
       }

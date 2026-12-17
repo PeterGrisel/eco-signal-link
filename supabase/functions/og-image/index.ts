@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
     });
     const png = resvg.render().asPng();
 
-    return new Response(png, {
+    return new Response(new Uint8Array(png).buffer, {
       status: 200,
       headers: {
         ...corsHeaders,
